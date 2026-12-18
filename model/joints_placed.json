@@ -1,0 +1,23 @@
+{
+  "_comment": "阶段 1 关节定位结果（Blender 世界坐标，Z 向上，模型面朝 -Y，单位=模型单位，总高 4.512）。",
+  "_side_convention": "模型面朝 -Y（Blender）；导出 glTF 后为 Y-up、面朝 +Z。按右手系，机器人自己的左手 = Blender/glTF 的 +X 侧；本表 name 里的 left/right 一律指机器人自身左右（不是观察者视角）。",
+  "_method": "初值取自 figurobot-console SKELETON 的关节链比例；再沿手臂做局部点云均值漂移（R=0.12）收敛 + X 光特写读图修正；肩部因与躯干点云相连，用上臂轴外推 + 袖口/球关节目视确定。",
+  "_scale_check": {
+    "model_height_feet_to_headtop": 4.512,
+    "model_shoulder_width": 0.865,
+    "skeleton_height_feet_to_headnode": 1.86,
+    "skeleton_shoulder_width": 0.34,
+    "scale_by_height": 2.426,
+    "scale_by_shoulder_width": 2.544
+  },
+  "joints": [
+    {"name": "shoulder_left_pitch",      "servo_id": 13, "pos": [ 0.430,  0.160, 3.520]},
+    {"name": "shoulder_right_abduction", "servo_id": 6,  "pos": [-0.435, -0.100, 3.470]},
+    {"name": "elbow_left_flex",          "servo_id": 3,  "pos": [ 0.530,  0.315, 3.000]},
+    {"name": "elbow_right_flex",         "servo_id": 8,  "pos": [-0.470, -0.156, 3.003]},
+    {"name": "wrist_left",               "servo_id": null, "pos": [ 0.693,  0.281, 2.407]},
+    {"name": "wrist_right",              "servo_id": null, "pos": [-0.597, -0.215, 2.350]},
+    {"name": "head_yaw",                 "servo_id": 1,  "pos": [ 0.000, -0.030, 4.060]},
+    {"name": "head_pitch",               "servo_id": 2,  "pos": [ 0.000, -0.030, 4.100]}
+  ]
+}

@@ -1,0 +1,383 @@
+{
+  "_comment": "控制台版本的 27 关节表：拓扑/ID/轴向完全按 figurobot-console 的 SKELETON；坐标放在对称站姿模型上。",
+  "_source": "figurobot-console 上游仓库 commit bc370e7 的 figurobot-console.html",
+  "_convention": "Blender 世界坐标，Z 向上，模型面朝 -Y；机器人自身左侧 = +X。控制台是 Y-up、面朝 +Z；axis 字段保留控制台局部轴向（x=左右, y=上下, z=前后）。",
+  "_model": "model/robot_console_rig_live.blend（当前保留的 CONSOLE_RIG 骨架模型；原对称站姿参考文件已清理）。",
+  "_mapping": {
+    "head": [
+      1,
+      2
+    ],
+    "left_arm": [
+      3,
+      4,
+      6,
+      8
+    ],
+    "right_arm": [
+      7,
+      9,
+      11,
+      13
+    ],
+    "waist": [
+      12,
+      14,
+      15,
+      16,
+      17
+    ],
+    "left_leg": [
+      19,
+      21,
+      23,
+      25,
+      27,
+      29
+    ],
+    "right_leg": [
+      20,
+      22,
+      24,
+      26,
+      28,
+      30
+    ],
+    "total": 27
+  },
+  "_note": "这是控制台的对称拓扑，不是 2026-11-17 真机实测的左右不对称映射；模型要和控制台 3D 预览/关节滑条一致时用这一版。",
+  "root": {
+    "name": "骨盆",
+    "pos": [
+      0.0,
+      -0.02,
+      2.32
+    ]
+  },
+  "joints": [
+    {
+      "servo_id": 1,
+      "name": "头Y",
+      "parent": 2,
+      "axis": "y",
+      "pos": [
+        0.0,
+        -0.03,
+        3.92
+      ],
+      "group": "head"
+    },
+    {
+      "servo_id": 2,
+      "name": "颈P",
+      "parent": 17,
+      "axis": "x",
+      "pos": [
+        0.0,
+        -0.03,
+        3.84
+      ],
+      "group": "head"
+    },
+    {
+      "servo_id": 3,
+      "name": "左肩P",
+      "parent": 17,
+      "axis": "x",
+      "pos": [
+        0.43,
+        0.16,
+        3.52
+      ],
+      "group": "left_arm"
+    },
+    {
+      "servo_id": 4,
+      "name": "左肩R",
+      "parent": 3,
+      "axis": "z",
+      "pos": [
+        0.51,
+        0.16,
+        3.475
+      ],
+      "group": "left_arm"
+    },
+    {
+      "servo_id": 6,
+      "name": "左肘P",
+      "parent": 4,
+      "axis": "x",
+      "pos": [
+        0.53,
+        0.315,
+        3.0
+      ],
+      "group": "left_arm"
+    },
+    {
+      "servo_id": 8,
+      "name": "左腕P",
+      "parent": 6,
+      "axis": "x",
+      "pos": [
+        0.693,
+        0.281,
+        2.407
+      ],
+      "group": "left_arm"
+    },
+    {
+      "servo_id": 7,
+      "name": "右肩P",
+      "parent": 17,
+      "axis": "x",
+      "pos": [
+        -0.43,
+        0.16,
+        3.52
+      ],
+      "group": "right_arm"
+    },
+    {
+      "servo_id": 9,
+      "name": "右肩R",
+      "parent": 7,
+      "axis": "z",
+      "pos": [
+        -0.51,
+        0.16,
+        3.475
+      ],
+      "group": "right_arm"
+    },
+    {
+      "servo_id": 11,
+      "name": "右肘P",
+      "parent": 9,
+      "axis": "x",
+      "pos": [
+        -0.53,
+        0.315,
+        3.0
+      ],
+      "group": "right_arm"
+    },
+    {
+      "servo_id": 13,
+      "name": "右腕P",
+      "parent": 11,
+      "axis": "x",
+      "pos": [
+        -0.693,
+        0.281,
+        2.407
+      ],
+      "group": "right_arm"
+    },
+    {
+      "servo_id": 12,
+      "name": "腰Y",
+      "parent": null,
+      "axis": "y",
+      "pos": [
+        0.0,
+        -0.02,
+        2.55
+      ],
+      "group": "waist"
+    },
+    {
+      "servo_id": 15,
+      "name": "腰P",
+      "parent": 12,
+      "axis": "x",
+      "pos": [
+        0.0,
+        -0.02,
+        2.7
+      ],
+      "group": "waist"
+    },
+    {
+      "servo_id": 14,
+      "name": "腰R",
+      "parent": 15,
+      "axis": "z",
+      "pos": [
+        0.0,
+        -0.02,
+        2.85
+      ],
+      "group": "waist"
+    },
+    {
+      "servo_id": 16,
+      "name": "胸P",
+      "parent": 14,
+      "axis": "x",
+      "pos": [
+        0.0,
+        -0.02,
+        3.02
+      ],
+      "group": "waist"
+    },
+    {
+      "servo_id": 17,
+      "name": "胸R",
+      "parent": 16,
+      "axis": "z",
+      "pos": [
+        0.0,
+        -0.02,
+        3.18
+      ],
+      "group": "waist"
+    },
+    {
+      "servo_id": 19,
+      "name": "左髋P",
+      "parent": null,
+      "axis": "x",
+      "pos": [
+        0.175,
+        -0.01,
+        2.32
+      ],
+      "group": "left_leg"
+    },
+    {
+      "servo_id": 21,
+      "name": "左髋R",
+      "parent": 19,
+      "axis": "z",
+      "pos": [
+        0.235,
+        -0.01,
+        2.37
+      ],
+      "group": "left_leg"
+    },
+    {
+      "servo_id": 29,
+      "name": "左髋Y",
+      "parent": 21,
+      "axis": "y",
+      "pos": [
+        0.175,
+        -0.01,
+        2.42
+      ],
+      "group": "left_leg"
+    },
+    {
+      "servo_id": 23,
+      "name": "左膝P",
+      "parent": 29,
+      "axis": "x",
+      "pos": [
+        0.32,
+        0.0,
+        1.51
+      ],
+      "group": "left_leg"
+    },
+    {
+      "servo_id": 25,
+      "name": "左踝P",
+      "parent": 23,
+      "axis": "x",
+      "pos": [
+        0.355,
+        0.25,
+        0.47
+      ],
+      "group": "left_leg"
+    },
+    {
+      "servo_id": 27,
+      "name": "左踝R",
+      "parent": 25,
+      "axis": "z",
+      "pos": [
+        0.355,
+        0.25,
+        0.56
+      ],
+      "group": "left_leg"
+    },
+    {
+      "servo_id": 20,
+      "name": "右髋P",
+      "parent": null,
+      "axis": "x",
+      "pos": [
+        -0.175,
+        -0.01,
+        2.32
+      ],
+      "group": "right_leg"
+    },
+    {
+      "servo_id": 22,
+      "name": "右髋R",
+      "parent": 20,
+      "axis": "z",
+      "pos": [
+        -0.235,
+        -0.01,
+        2.37
+      ],
+      "group": "right_leg"
+    },
+    {
+      "servo_id": 30,
+      "name": "右髋Y",
+      "parent": 22,
+      "axis": "y",
+      "pos": [
+        -0.175,
+        -0.01,
+        2.42
+      ],
+      "group": "right_leg"
+    },
+    {
+      "servo_id": 24,
+      "name": "右膝P",
+      "parent": 30,
+      "axis": "x",
+      "pos": [
+        -0.32,
+        0.0,
+        1.51
+      ],
+      "group": "right_leg"
+    },
+    {
+      "servo_id": 26,
+      "name": "右踝P",
+      "parent": 24,
+      "axis": "x",
+      "pos": [
+        -0.355,
+        0.25,
+        0.47
+      ],
+      "group": "right_leg"
+    },
+    {
+      "servo_id": 28,
+      "name": "右踝R",
+      "parent": 26,
+      "axis": "z",
+      "pos": [
+        -0.355,
+        0.25,
+        0.56
+      ],
+      "group": "right_leg"
+    }
+  ]
+}

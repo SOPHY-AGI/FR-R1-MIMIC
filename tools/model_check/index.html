@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figurobot 3D 关节核对（阶段 2/3）</title>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2e; --card:#16223b; --line:#263553;
+          --text:#e6edf7; --muted:#93a4c0; --accent:#4da3ff; --ok:#34d399; --warn:#f0b429; --err:#fb7185; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text);
+               font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+  #app { display: flex; height: 100%; }
+  #view { flex: 1; position: relative; min-width: 0; }
+  #view canvas { display: block; width: 100%; height: 100%; }
+  #overlay { position: absolute; left: 16px; top: 14px; pointer-events: none;
+             background: rgba(8,14,26,.72); border: 1px solid var(--line); border-radius: 8px;
+             padding: 10px 14px; max-width: 560px; }
+  #overlay h1 { font-size: 16px; margin: 0 0 4px; }
+  #overlay .sub { font-size: 12px; color: var(--muted); line-height: 1.55; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px;
+           border: 1px solid var(--line); color: var(--muted); margin-right: 6px; }
+  .badge.pure { color: var(--ok); border-color: rgba(52,211,153,.45); }
+  .badge.live { color: var(--err); border-color: rgba(251,113,133,.55); background: rgba(251,113,133,.10); }
+  .badge.stream { color: #7dd3fc; border-color: rgba(125,211,252,.55); background: rgba(125,211,252,.10); }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+             background: rgba(8,14,26,.55); font-size: 14px; color: var(--muted); }
+  #loading.hidden { display: none; }
+  #side { width: 400px; max-width: 46vw; background: var(--panel); border-left: 1px solid var(--line);
+          overflow-y: auto; padding: 14px; }
+  #side h2 { font-size: 13px; margin: 14px 0 8px; color: var(--muted); font-weight: 600;
+             letter-spacing: .04em; text-transform: uppercase; }
+  #side h2:first-child { margin-top: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+          padding: 10px 12px; margin-bottom: 10px; }
+  .card.off { opacity: .72; }
+  .card.livebox { border-color: rgba(251,113,133,.35); }
+  .row1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .jname { font-weight: 600; font-size: 14px; }
+  .jid { color: var(--accent); font-weight: 700; margin-right: 4px; }
+  .tick { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text); }
+  .meta { font-size: 11.5px; color: var(--muted); line-height: 1.6; margin-top: 5px;
+          word-break: break-word; }
+  .meta b { color: #cfe0fa; font-weight: 500; }
+  .btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  button { background: #1d2d4d; color: var(--text); border: 1px solid #2f456b; border-radius: 6px;
+           padding: 5px 9px; font-size: 12.5px; cursor: pointer; }
+  button:hover { background: #263a61; border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { border-color: rgba(77,163,255,.55); }
+  button.neutral { border-color: rgba(52,211,153,.5); color: #b9f5df; }
+  button.danger { border-color: rgba(251,113,133,.6); color: #ffd0d8; background: #3a1f2b; }
+  button.danger:hover { background: #4d2736; border-color: var(--err); }
+  .tag { display: inline-block; font-size: 10.5px; padding: 0 6px; border-radius: 4px;
+         background: rgba(240,180,41,.12); color: var(--warn); border: 1px solid rgba(240,180,41,.35); }
+  .tag.bad { background: rgba(251,113,133,.12); color: var(--err); border-color: rgba(251,113,133,.35); }
+  .tag.ok { background: rgba(52,211,153,.12); color: var(--ok); border-color: rgba(52,211,153,.35); }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  code { background: rgba(255,255,255,.06); padding: 0 4px; border-radius: 3px; }
+  .foot { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 8px; }
+  #error, #liveMsg { color: var(--err); font-size: 12px; white-space: pre-wrap; margin-top: 6px; line-height: 1.5; }
+  #liveMsg.ok { color: var(--ok); }
+  .live-status { background: rgba(0,0,0,.25); border-radius: 6px; padding: 6px 8px; margin-top: 6px;
+                 font-size: 11.5px; color: var(--muted); line-height: 1.6; white-space: pre-wrap; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="overlay">
+      <h1>Figurobot 3D 关节核对</h1>
+      <div class="sub">
+        <span class="badge pure" id="modeBadge">纯 3D 预览 · 不连接真机</span>
+        <span class="badge" id="mappingVersion">mapping: --</span>
+        <div id="formula">angle = (tick − neutral_tick) × 360/4095 × sign</div>
+      </div>
+    </div>
+    <div id="loading">正在加载模型与映射配置…</div>
+  </div>
+  <div id="side">
+    <h2>实时模仿预览（main_mimic_demo --preview-3d）</h2>
+    <div class="card" id="streamCard">
+      <div class="row1">
+        <div class="jname">3D 实时流 <span class="tag" id="streamBadge">未连接</span></div>
+        <div class="tick" id="streamAge">--</div>
+      </div>
+      <div class="live-status" id="streamStatus">尚未收到实时预览流（静态手动预览可用）。</div>
+    </div>
+
+    <div class="card" id="virtualLeftRollCard" style="display:block">
+      <div class="row1">
+        <div class="jname">左肩外展 C04_左肩R（纯 3D） <span class="tag ok">虚拟</span></div>
+        <div class="tick" id="virtualLeftRollDeg">0.0°</div>
+      </div>
+      <div class="meta">
+        纯 3D 预览虚拟通道（与真机舵机完全隔离，--live 不生效）；绕世界 +Z 正角 = 左臂向外抬。<br>
+        实时值来自 <code>virtual_joints["C04_左肩R"]</code>；手动滑条范围 -20° ~ 160°。
+      </div>
+      <div style="margin-top:8px">
+        <input type="range" id="virtualLeftRollSlider" min="-20" max="160" step="1" value="0" style="width:100%">
+      </div>
+      <div class="btns">
+        <button class="neutral" id="virtualLeftRollZero">回 0°</button>
+      </div>
+    </div>
+
+    <h2>真机联动（阶段 3，--live）</h2>
+    <div class="card livebox" id="liveCard" style="display:none">
+      <div class="row1">
+        <div class="jname">真机同步点动 <span class="tag" id="liveBadge">未准备</span></div>
+        <div class="tick" id="liveHost"></div>
+      </div>
+      <div class="live-status" id="liveStatus">未连接真机</div>
+      <div class="btns">
+        <button class="primary" id="btnArm">准备真机（使能 3/6/8/13）</button>
+        <button id="btnParkStart">回起始位（保持使能）</button>
+        <button class="danger" id="btnRelease">结束并释放</button>
+      </div>
+      <div id="liveMsg"></div>
+    </div>
+    <div id="pureLiveHint" class="foot" style="display:none">当前服务未以 --live 启动：仅纯 3D 预览，不连接真机。</div>
+
+    <h2 id="jointsTitle">手臂关节（可预览 ±100 tick）</h2>
+    <div id="armCards"></div>
+    <div class="btns">
+      <button class="primary" id="resetAll">全部回中立位（3D）</button>
+      <button id="reloadMapping">重新加载配置</button>
+    </div>
+    <div id="error"></div>
+
+    <div id="pure3dCandidateSection" style="display:none">
+      <h2>上半身候选关节（纯 3D 方向核对）</h2>
+      <div class="foot" style="margin-top:0;margin-bottom:8px">
+        临时零点 = <code>zero.ini</code>（<code>zero_ini_tick</code>）；仅旋转 3D 骨骼，不连接/使能真机。<br>
+        统一逻辑正负号：向右 / 向上 = <b>+</b>，向左 / 向下 = <b>-</b>；按钮按逻辑符号驱动，
+        点击 <b>+</b> 时 <code>raw_delta = +80 × logical_sign</code>，点击 <b>-</b> 时 <code>raw_delta = -80 × logical_sign</code>；
+        卡片小字显示对应的原始 Δtick。
+      </div>
+      <div id="candidatePreviewCards"></div>
+    </div>
+
+    <h2>头部关节（只读盘点，不驱动）</h2>
+    <div class="card off">
+      <table id="headTable">
+        <thead><tr><th>ID</th><th>模型骨骼</th><th>neutral</th><th>zero.ini</th><th>状态</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="meta" id="headNote"></div>
+    </div>
+
+    <h2>说明</h2>
+    <div class="foot">
+      <div>· 模型坐标：<code>+X</code>=机器人左侧，<code>+Y</code>=上，<code>+Z</code>=前；角度为绕 +X/+Y/+Z 右手旋转。</div>
+      <div>· 骨骼名里的数字是控制台旧拓扑编号，不是真机舵机 ID；映射以 <code>model_mapping.json</code> 为准。</div>
+      <div>· 真机点动：白名单 <code>3/6/8/13</code>，单次 ≤100 tick（硬上限 120），双端 clamp [50,3600]，6°/帧、45°/s，看门狗 0.5s，连续失败熔断。</div>
+      <div>· 点「准备真机」后，页面以实际回读位置 P0 作为起始位；每次点动/中立位分步都会弹窗确认。</div>
+      <div>· 结束时点「结束并释放」或 Ctrl+C 停止服务：回 P0 保持扭矩（不失能）、关闭串口 fd、清理 /tmp。</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+const AXES = {
+  x: new THREE.Vector3(1, 0, 0),
+  y: new THREE.Vector3(0, 1, 0),
+  z: new THREE.Vector3(0, 0, 1),
+};
+
+let renderer, scene, camera, controls;
+let modelRoot = null;
+let mapping = null;
+let joints = {};        // sid -> {cfg, bone, restLocalQuat, restWorldQuat, tick}
+// 纯 3D 预览虚拟关节：左肩外展骨骼 C04_左肩R（仅非 --live，绕世界 +Z）
+let virtualLeftRollBone = null;
+let virtualLeftRollRestLocalQuat = null;
+let virtualLeftRollRestWorldQuat = null;
+let armOrder = [];
+let activeOrder = [];
+let group = "arm";
+let glbInfo = { verts: 0, bones: 0 };
+let busy = false;
+
+const liveInfo = {
+  enabled: false,
+  armed: false,
+  host: '',
+  maxDelta: 100,
+  whitelist: [3, 6, 8, 13],
+  activeId: null,
+  enabledIds: [],
+  startPositions: {},
+  ticks: {},
+  lastPoint: null,
+  lastRelease: null,
+  robotStatus: null,
+};
+
+const CANDIDATE_FALLBACK = {
+  "12": { name: "腰Y（候选）", zero_ini_tick: 1690 },
+  "14": { name: "腰R（候选）", zero_ini_tick: 1796 },
+  "15": { name: "腰P（候选）", zero_ini_tick: 1899 },
+  "16": { name: "胸P（候选）", zero_ini_tick: 2132 },
+  "17": { name: "胸R（候选）", zero_ini_tick: 1970 },
+};
+
+function ensureCandidateJoint(sid) {
+  if (joints[sid]) return;
+  const fb = CANDIDATE_FALLBACK[String(sid)] || {};
+  const cfg = {
+    servo_id: Number(sid),
+    name: fb.name || `候选 #${sid}`,
+    preview_enabled: false,
+    bone: null,
+    axis: null,
+    sign: null,
+    neutral_tick: null,
+    zero_ini_tick: (fb.zero_ini_tick !== undefined) ? fb.zero_ini_tick : null,
+    min_tick: 50,
+    max_tick: 3600,
+    verified: false,
+    status: "candidate_unverified",
+  };
+  joints[sid] = {
+    cfg, bone: null, restLocalQuat: null, restWorldQuat: null, tick: null,
+  };
+}
+let livePollTimer = null;
+
+// ---- 实时模仿预览流（main_mimic_demo.py --preview-3d 推送到 /api/preview） ----
+const streamInfo = {
+  active: false,
+  seq: 0,
+  live: false,
+  mode: null,
+  source: "",
+  age_s: null,
+  targets: {},
+  virtualLeftRollTargetDeg: 0,
+  virtualLeftRollDeg: 0,
+  holding: false,
+  tripped: false,
+  uiTimer: 0,
+  renderedInactive: false,
+  connectionLost: false,
+  connectionError: "",
+};
+const STREAM_POLL_MS = 33;      // 本地约 30Hz 轮询
+const STREAM_TAU_S = 0.065;     // 3D 显示平滑时间常数（rAF 60fps 插值）
+const VIRTUAL_LEFT_ROLL_MIN = -20;
+const VIRTUAL_LEFT_ROLL_MAX = 160;
+// 纯 3D 预览流（非 --live）允许应用的上身 10 路；--live 流仍只应用 {3,6,8,13}
+const PREVIEW_STREAM_IDS = ["3", "6", "8", "13", "11", "12", "14", "15", "16", "17"];
+const LIVE_STREAM_IDS = ["3", "6", "8", "13"];
+let streamPollTimer = null;
+let previewInFlight = false;
+let previewPollFailures = 0;
+let lastAnim = performance.now();
+let streamNeedsApply = false;
+
+function initScene() {
+  const view = $("view");
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(view.clientWidth, view.clientHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  view.appendChild(renderer.domElement);
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x151c2a);
+  scene.fog = new THREE.Fog(0x151c2a, 16, 34);
+
+  // 柔和环境贴图（PMREM）：给 PBR 材质提供稳定的漫反射/镜面环境，避免金属/高光发黑或过曝
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.65;
+    pmrem.dispose();
+  } catch (e) {
+    console.warn("[model-check] PMREM environment failed", e);
+  }
+
+  camera = new THREE.PerspectiveCamera(42, view.clientWidth / view.clientHeight, 0.05, 100);
+  camera.position.set(3.4, 2.9, 7.4);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 2.25, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 1.2;
+  controls.maxDistance = 18;
+
+  // 柔和三点光（主光 + 侧补光 + 轮廓光），亮度压低，配合环境贴图接近 Blender 观感
+  scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x2a3142, 0.45));
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.55);
+  key.position.set(4.5, 7.5, 6.0);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe9ff, 0.55);
+  fill.position.set(-5.0, 3.5, 4.0);
+  scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xbcd2ff, 0.55);
+  rim.position.set(-4.0, 4.0, -5.0);
+  scene.add(rim);
+
+  const grid = new THREE.GridHelper(6, 24, 0x33466b, 0x22314f);
+  grid.position.y = 0.0;
+  scene.add(grid);
+
+  window.addEventListener("resize", onResize);
+  animate();
+}
+
+function onResize() {
+  const view = $("view");
+  if (!renderer) return;
+  camera.aspect = view.clientWidth / view.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(view.clientWidth, view.clientHeight);
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const t = (typeof now === "number") ? now : performance.now();
+  const dt = Math.min(0.1, Math.max(0, (t - lastAnim) / 1000));
+  lastAnim = t;
+  if (streamInfo.active) {
+    const alpha = 1 - Math.exp(-dt / STREAM_TAU_S);
+    let moved = false;
+    for (const sid of Object.keys(joints)) {
+      const rt = joints[sid];
+      if (!rt || !isModelActive(sid)) continue;
+      const tgt = rt.targetTick;
+      if (tgt === null || tgt === undefined) continue;
+      const cur = (rt.tick === null || rt.tick === undefined)
+        ? Number(tgt) : Number(rt.tick);
+      const nv = cur + (Number(tgt) - cur) * alpha;
+      if (Math.abs(nv - cur) > 1e-4) {
+        rt.tick = nv;
+        moved = true;
+      } else {
+        rt.tick = Number(tgt);
+      }
+    }
+    // 虚拟左肩外展：与现有 STREAM_TAU_S 平滑一致
+    const vTgt = Number(streamInfo.virtualLeftRollTargetDeg) || 0;
+    const vCur = Number(streamInfo.virtualLeftRollDeg) || 0;
+    const vNext = vCur + (vTgt - vCur) * alpha;
+    if (Math.abs(vNext - vCur) > 1e-4) {
+      streamInfo.virtualLeftRollDeg = vNext;
+      moved = true;
+    } else {
+      streamInfo.virtualLeftRollDeg = vTgt;
+    }
+    if (moved || streamNeedsApply) {
+      applyAll();
+      streamNeedsApply = false;
+    }
+    // 卡片/文字 DOM 刷新节流到 5Hz；3D 骨骼仍以 60fps rAF 平滑更新
+    if (t - streamInfo.uiTimer >= 200) {
+      streamInfo.uiTimer = t;
+      renderStreamPanel();
+      updateVirtualLeftRollCard();
+      if (!busy) renderUI();
+    }
+  }
+  if (controls) controls.update();
+  if (renderer && scene && camera) renderer.render(scene, camera);
+}
+
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+function updateVirtualLeftRollCard() {
+  const deg = clamp(Number(streamInfo.virtualLeftRollDeg) || 0,
+                    VIRTUAL_LEFT_ROLL_MIN, VIRTUAL_LEFT_ROLL_MAX);
+  const tgt = clamp(Number(streamInfo.virtualLeftRollTargetDeg) || 0,
+                    VIRTUAL_LEFT_ROLL_MIN, VIRTUAL_LEFT_ROLL_MAX);
+  const valEl = $("virtualLeftRollDeg");
+  if (valEl) valEl.textContent = `${deg.toFixed(1)}°`;
+  const slider = $("virtualLeftRollSlider");
+  if (slider && document.activeElement !== slider) {
+    slider.value = String(Math.round(tgt));
+  }
+}
+
+function setVirtualLeftRollManual(deg) {
+  if (liveInfo.enabled) return;      // --live 严禁应用纯 3D 虚拟关节
+  const v = clamp(Number(deg) || 0, VIRTUAL_LEFT_ROLL_MIN, VIRTUAL_LEFT_ROLL_MAX);
+  streamInfo.virtualLeftRollTargetDeg = v;
+  streamInfo.virtualLeftRollDeg = v;
+  applyAll();
+  updateVirtualLeftRollCard();
+}
+
+// HTML 转义（骨骼/说明文字来自本地配置，仍做基本防护）
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+const PURE3D_CANDIDATE_IDS = ["11", "12", "14", "15", "16", "17"];
+const PREVIEW_LOGICAL_INFO = {
+  "11": { plus: "抬头 / 向上", minus: "低头 / 向下" },
+  "12": { plus: "向右转", minus: "向左转" },
+  "14": { plus: "向前/上抬", minus: "向后摆" },
+  "15": { plus: "后仰 / 向上", minus: "前俯 / 向下" },
+  "16": { plus: "向右旋", minus: "向左旋" },
+  "17": { plus: "向右侧倾", minus: "向左侧倾" },
+};
+const PREVIEW_LOGICAL_NOTE = {
+  "11": "真机实测：-80 raw = 低头；本轮 +80 raw 无明显反应（疑已达物理限位，此前 +80 实测为抬头）",
+};
+
+function fmtRawDelta(v) {
+  const n = Math.round(Number(v));
+  return (n >= 0 ? "+" : "") + n;
+}
+
+function isPure3DCandidate(sid) {
+  return !liveInfo.enabled && group === "arm" &&
+    PURE3D_CANDIDATE_IDS.includes(String(sid));
+}
+
+function resetPure3DCandidateTicks() {
+  for (const sid of PURE3D_CANDIDATE_IDS) {
+    const rt = joints[sid];
+    if (!rt || !rt.cfg) continue;
+    const z = rt.cfg.zero_ini_tick;
+    if (z !== null && z !== undefined) rt.tick = Number(z);
+  }
+}
+
+function baseTickFor(sid) {
+  const rt = joints[sid];
+  if (!rt) return null;
+  if (group === "head" || group === "custom") {
+    // 头部/候选核对：以实测起始位 P0 为零点偏移
+    const p0 = liveInfo.startPositions[String(sid)];
+    return (p0 !== undefined && p0 !== null) ? Number(p0) : null;
+  }
+  if (isPure3DCandidate(sid)) {
+    // 纯 3D 候选核对：neutral_tick 仍为 null，临时用 zero_ini_tick 作零点
+    const z = rt.cfg.zero_ini_tick;
+    return (z !== null && z !== undefined) ? Number(z) : null;
+  }
+  return (rt.cfg.neutral_tick !== null && rt.cfg.neutral_tick !== undefined)
+    ? Number(rt.cfg.neutral_tick) : null;
+}
+
+function isModelActive(sid) {
+  const rt = joints[sid];
+  if (!rt || !rt.bone || !rt.cfg) return false;
+  if (group === "head") return sid === "1" || sid === "2";
+  if (group === "custom") {
+    return !!(rt.bone && rt.cfg.sign !== null && rt.cfg.sign !== undefined);
+  }
+  if (isPure3DCandidate(sid)) {
+    return !!(rt.bone && rt.cfg.sign !== null && rt.cfg.sign !== undefined);
+  }
+  return !!rt.cfg.preview_enabled && rt.cfg.neutral_tick !== null &&
+         rt.cfg.neutral_tick !== undefined;
+}
+
+function angleDeg(cfg, tick, sid) {
+  const base = baseTickFor(sid);
+  if (base === null || base === undefined || tick === null || tick === undefined) return 0;
+  const sign = Number(cfg.sign);
+  return (Number(tick) - base) * 360.0 / 4095.0 * sign;
+}
+
+function stepTick() {
+  if (group === "head" || group === "custom") return 80;
+  return Number(liveInfo.maxDelta || (mapping && mapping.limits &&
+    mapping.limits.preview_step_tick) || 100);
+}
+
+function setGroupLayout(g, whitelist) {
+  if (g === "head") group = "head";
+  else if (g === "custom") group = "custom";
+  else group = "arm";
+  const ui = (mapping && mapping.ui) || {};
+  if (group === "head") {
+    activeOrder = (ui.head_order || ["1", "2", "11"]).map(String);
+    liveInfo.whitelist = [1, 2, 11];
+  } else if (group === "custom") {
+    const wl = (Array.isArray(whitelist) && whitelist.length ? whitelist : liveInfo.whitelist);
+    activeOrder = (wl || []).map(String);
+    liveInfo.whitelist = activeOrder.map(Number);
+    for (const sid of activeOrder) ensureCandidateJoint(sid);
+  } else {
+    activeOrder = (ui.arm_order || ["3", "6", "8", "13"]).map(String);
+    liveInfo.whitelist = [3, 6, 8, 13];
+  }
+  const title = $("jointsTitle");
+  if (title) {
+    title.textContent = group === "head"
+      ? "头部关节（--group head，±80 tick）"
+      : (group === "custom"
+          ? "候选 ID 单路排查（一次只操作 1 路，±80 tick）"
+          : "手臂关节（可预览 ±100 tick）");
+  }
+}
+
+function applyAll() {
+  for (const sid of Object.keys(joints)) {
+    const rt = joints[sid];
+    const { cfg, bone } = rt;
+    if (!bone || !isModelActive(sid)) continue;
+    const deg = angleDeg(cfg, rt.tick, sid);
+    const rad = THREE.MathUtils.degToRad(deg);
+    const axisWorld = AXES[cfg.axis];
+    if (!axisWorld) continue;
+    const invRestWorld = rt.restWorldQuat.clone().invert();
+    const axisLocal = axisWorld.clone().applyQuaternion(invRestWorld).normalize();
+    const qDelta = new THREE.Quaternion().setFromAxisAngle(axisLocal, rad);
+    bone.quaternion.copy(rt.restLocalQuat).multiply(qDelta);
+  }
+  // 虚拟左肩外展 C04_左肩R：绕世界 +Z 正角向外（与 #6 C09_右肩R 镜像对称）；
+  // 独立写 restLocal*qDelta，不与父骨骼 C03_左肩P 的 #13 旋转互相覆盖
+  if (virtualLeftRollBone && virtualLeftRollRestLocalQuat &&
+      virtualLeftRollRestWorldQuat) {
+    const vDeg = Number(streamInfo.virtualLeftRollDeg) || 0;
+    const vRad = THREE.MathUtils.degToRad(vDeg);
+    const invVWorld = virtualLeftRollRestWorldQuat.clone().invert();
+    const vAxisLocal = AXES.z.clone().applyQuaternion(invVWorld).normalize();
+    const vQDelta = new THREE.Quaternion().setFromAxisAngle(vAxisLocal, vRad);
+    virtualLeftRollBone.quaternion.copy(virtualLeftRollRestLocalQuat)
+      .multiply(vQDelta);
+  }
+}
+
+function animateTick(sid, from, to, durationMs) {
+  return new Promise((resolve) => {
+    const rt = joints[sid];
+    if (!rt) { resolve(); return; }
+    if (durationMs <= 0 || Math.abs(to - from) < 1e-9) {
+      rt.tick = to; applyAll(); resolve(); return;
+    }
+    const t0 = performance.now();
+    function frame(now) {
+      const k = Math.min(1, (now - t0) / durationMs);
+      rt.tick = from + (to - from) * k;
+      applyAll();
+      if (k < 1) requestAnimationFrame(frame);
+      else { rt.tick = to; applyAll(); resolve(); }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+function setBusy(flag) {
+  busy = flag;
+  for (const id of ["btnArm", "btnParkStart", "btnRelease", "resetAll", "reloadMapping"]) {
+    const el = $(id);
+    if (el) el.disabled = flag;
+  }
+  renderUI();
+}
+
+function showLiveMsg(text, ok = false) {
+  const el = $("liveMsg");
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("ok", !!ok);
+  if (text && !ok) $("error").textContent = text;
+}
+
+function syncTicksFromState(data) {
+  const src = data.ticks || data.start_positions || {};
+  let changed = false;
+  const order = activeOrder.length ? activeOrder : Object.keys(joints);
+  for (const sid of order) {
+    const v = src[String(sid)];
+    if (v === undefined || v === null) continue;
+    const rt = joints[sid];
+    if (!rt) continue;
+    if (group !== "head" && group !== "custom" &&
+        (!rt.cfg.preview_enabled || rt.cfg.neutral_tick === null ||
+         rt.cfg.neutral_tick === undefined)) continue;
+    const nv = Number(v);
+    if (Number.isFinite(nv) && rt.tick !== nv) { rt.tick = nv; changed = true; }
+  }
+  if (changed) applyAll();
+}
+
+function setModeBadge() {
+  const mb = $("modeBadge");
+  if (!mb) return;
+  if (streamInfo.connectionLost) {
+    mb.className = "badge live";
+    mb.textContent = "预览服务未连接/已断开";
+    return;
+  }
+  if (streamInfo.active) {
+    if (streamInfo.live) {
+      mb.className = "badge live";
+      mb.textContent = "模型 + 真机同步（LIVE）· 3D 实时流";
+    } else {
+      mb.className = "badge pure";
+      mb.textContent = (streamInfo.mode === "sim")
+        ? "纯 3D 模拟预览 · dry-run（不连接真机）"
+        : "纯 3D 实时预览 · dry-run（不连接真机）";
+    }
+    return;
+  }
+  if (!liveInfo.enabled) {
+    mb.className = "badge pure";
+    mb.textContent = "纯 3D 预览 · 不连接真机";
+    return;
+  }
+  const armed = !!liveInfo.armed;
+  const isCustom = group === "custom";
+  const wl = (liveInfo.whitelist || (isCustom ? [1, 11, 12, 14, 15, 16, 17]
+            : (group === "head" ? [1, 2, 11] : [3, 6, 8, 13]))).join("/");
+  mb.className = "badge live";
+  mb.textContent = armed
+    ? `真机联动 --live · ${group} 已连接（候选 ${wl}）`
+    : `真机联动 --live · ${group} 等待选择候选（${wl}）`;
+}
+
+function renderStreamPanel() {
+  const badge = $("streamBadge");
+  const age = $("streamAge");
+  const status = $("streamStatus");
+  const card = $("streamCard");
+  if (!badge || !age || !status) return;
+  const active = !!streamInfo.active;
+  if (card) card.classList.toggle("livebox", active && streamInfo.live);
+  if (active) {
+    badge.className = "tag " + (streamInfo.live ? "bad" : "ok");
+    badge.textContent = streamInfo.live ? "模型 + 真机同步 LIVE" : "纯 3D 实时流";
+    const ageMs = (streamInfo.age_s === null || streamInfo.age_s === undefined)
+      ? "--" : `${Math.round(Number(streamInfo.age_s) * 1000)}ms`;
+    age.textContent = `seq ${streamInfo.seq} · ${ageMs}`;
+    const modeText = streamInfo.mode === "sim" ? "合成模拟骨架 sim"
+      : (streamInfo.mode === "camera" ? "摄像头 camera"
+        : (streamInfo.mode === "video" ? "视频 video"
+          : String(streamInfo.mode || "--")));
+    const tg = streamInfo.targets || {};
+    const tickText = (streamInfo.live ? LIVE_STREAM_IDS : PREVIEW_STREAM_IDS)
+      .filter((sid) => tg[sid] !== undefined && tg[sid] !== null)
+      .map((sid) => `#${sid}=${Math.round(Number(tg[sid]))}`).join("  ");
+    const lines = [];
+    lines.push(streamInfo.live
+      ? "模式：模型 + 真机同步（同一套目标同时驱动 3D 模型与真机；真机由 main_mimic_demo 直连下发）"
+      : "模式：纯 3D 预览 / dry-run（不连接真机，仅调试映射）");
+    lines.push(`来源：${modeText}${streamInfo.source ? "（" + streamInfo.source + "）" : ""}`);
+    if (tickText) lines.push("最新目标 tick：" + tickText);
+    if (streamInfo.holding) lines.push("状态：看门狗保持（holding）");
+    if (streamInfo.tripped) lines.push("状态：safety 已熔断（tripped）");
+    status.textContent = lines.join("\n");
+  } else if (streamInfo.connectionLost) {
+    badge.className = "tag bad";
+    badge.textContent = "预览服务未连接";
+    age.textContent = "--";
+    status.textContent =
+      "预览服务未连接/已断开：无法访问 " + location.origin + "/api/preview\n" +
+      "请确认 model_check_server.py 正在运行（如：python scripts/model_check_server.py --port 8765），然后刷新页面。" +
+      (streamInfo.connectionError ? "\n错误：" + streamInfo.connectionError : "");
+  } else {
+    badge.className = "tag";
+    badge.textContent = "未连接";
+    age.textContent = "--";
+    status.textContent =
+      "尚未收到实时预览流（静态手动预览可用）。\n" +
+      `启动 main_mimic_demo.py --sim --preview-3d ${location.origin}`;
+  }
+  setModeBadge();
+}
+
+function applyPreviewSnapshot(d) {
+  if (!d || typeof d !== "object") return;
+  const nowActive = !!d.active;
+  const wasActive = !!streamInfo.active;
+  if (!nowActive) {
+    if (wasActive) {
+      streamInfo.active = false;
+      streamInfo.seq = 0;
+      streamInfo.targets = {};
+      streamInfo.renderedInactive = false;
+      streamInfo.virtualLeftRollTargetDeg = 0;
+      streamInfo.virtualLeftRollDeg = 0;
+      for (const sid of Object.keys(joints)) {
+        if (joints[sid]) joints[sid].targetTick = null;
+      }
+      applyAll();
+      updateVirtualLeftRollCard();
+      renderStreamPanel();
+      if (!busy) renderUI();
+    } else if (!streamInfo.renderedInactive) {
+      renderStreamPanel();
+      streamInfo.renderedInactive = true;
+    }
+    return;
+  }
+  const prevLive = !!streamInfo.live;
+  const prevMode = streamInfo.mode;
+  streamInfo.active = true;
+  streamInfo.renderedInactive = true;
+  streamInfo.live = !!d.live;
+  streamInfo.mode = d.mode || null;
+  streamInfo.source = d.source || "";
+  streamInfo.age_s = d.age_s;
+  streamInfo.holding = !!d.holding;
+  streamInfo.tripped = !!d.tripped;
+  const seq = Number(d.seq || 0);
+  if (seq !== streamInfo.seq) {
+    streamInfo.seq = seq;
+    const tg = d.targets || {};
+    streamInfo.targets = tg;
+    const applyIds = streamInfo.live ? LIVE_STREAM_IDS : PREVIEW_STREAM_IDS;
+    for (const sid of applyIds) {
+      const rt = joints[sid];
+      if (!rt || !isModelActive(sid)) continue;
+      const v = tg[sid];
+      if (v !== undefined && v !== null && Number.isFinite(Number(v))) {
+        rt.targetTick = Number(v);
+      }
+    }
+    if (streamInfo.live) {
+      // --live 模式严禁应用纯 3D 虚拟关节
+      streamInfo.virtualLeftRollTargetDeg = 0;
+    } else {
+      const rawVj = d.virtual_joints;
+      const rawV = (rawVj && typeof rawVj === "object")
+        ? rawVj["C04_左肩R"] : undefined;
+      const vNum = (rawV !== undefined && rawV !== null)
+        ? Number(rawV) : NaN;
+      streamInfo.virtualLeftRollTargetDeg = Number.isFinite(vNum)
+        ? clamp(vNum, VIRTUAL_LEFT_ROLL_MIN, VIRTUAL_LEFT_ROLL_MAX) : 0;
+    }
+    streamNeedsApply = true;
+  }
+  if (!wasActive) {
+    renderStreamPanel();
+    if (!busy) renderUI();
+  } else if (streamInfo.live !== prevLive || streamInfo.mode !== prevMode) {
+    renderStreamPanel();
+  }
+}
+
+function markPreviewDisconnected(reason) {
+  const wasActive = !!streamInfo.active;
+  streamInfo.connectionLost = true;
+  streamInfo.connectionError = reason || "";
+  if (wasActive) {
+    streamInfo.active = false;
+    streamInfo.seq = 0;
+    streamInfo.targets = {};
+    streamInfo.renderedInactive = false;
+    streamInfo.virtualLeftRollTargetDeg = 0;
+    streamInfo.virtualLeftRollDeg = 0;
+    for (const sid of Object.keys(joints)) {
+      if (joints[sid]) joints[sid].targetTick = null;
+    }
+    applyAll();
+    updateVirtualLeftRollCard();
+    if (!busy) renderUI();
+  }
+  renderStreamPanel();
+}
+
+function onPreviewPollSuccess() {
+  previewPollFailures = 0;
+  if (streamInfo.connectionLost) {
+    streamInfo.connectionLost = false;
+    streamInfo.connectionError = "";
+    streamInfo.renderedInactive = false;
+    renderStreamPanel();
+  }
+}
+
+async function pollPreview() {
+  if (previewInFlight) return;
+  previewInFlight = true;
+  const ctrl = new AbortController();
+  const timeoutId = setTimeout(() => ctrl.abort(), 1000);
+  try {
+    const r = await fetch("/api/preview", {
+      cache: "no-store", signal: ctrl.signal,
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    onPreviewPollSuccess();
+    applyPreviewSnapshot(d);
+  } catch (e) {
+    previewPollFailures += 1;
+    if (previewPollFailures >= 3) {
+      markPreviewDisconnected(e && e.message ? e.message : String(e));
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    previewInFlight = false;
+  }
+}
+
+function startPreviewPolling() {
+  if (streamPollTimer) clearInterval(streamPollTimer);
+  streamPollTimer = setInterval(pollPreview, STREAM_POLL_MS);
+  renderStreamPanel();
+  pollPreview();
+}
+
+function updateLivePanel() {
+  const vCard = $("virtualLeftRollCard");
+  const vSlider = $("virtualLeftRollSlider");
+  if (!liveInfo.enabled) {
+    $("liveCard").style.display = "none";
+    $("pureLiveHint").style.display = "block";
+    if (vCard) vCard.style.display = "block";
+    if (vSlider) vSlider.disabled = false;
+    setModeBadge();
+    updateVirtualLeftRollCard();
+    $("resetAll").disabled = busy || (streamInfo.active && group === "arm");
+    return;
+  }
+  $("liveCard").style.display = "block";
+  $("pureLiveHint").style.display = "none";
+  // --live 模式隐藏并禁用纯 3D 左肩外展虚拟通道
+  if (vCard) vCard.style.display = "none";
+  if (vSlider) vSlider.disabled = true;
+  streamInfo.virtualLeftRollTargetDeg = 0;
+  streamInfo.virtualLeftRollDeg = 0;
+  const armed = !!liveInfo.armed;
+  const isCustom = group === "custom";
+  const wl = (liveInfo.whitelist || (isCustom ? [1, 11, 12, 14, 15, 16, 17]
+            : (group === "head" ? [1, 2, 11] : [3, 6, 8, 13]))).join("/");
+  const hardCap = (group === "head" || isCustom) ? 80 : 120;
+  setModeBadge();
+  const badge = $("liveBadge");
+  badge.textContent = armed
+    ? (isCustom ? `当前操作 #${liveInfo.activeId ?? "--"} · 已使能 [${(liveInfo.enabledIds || []).join(",")}]` : "已准备 · 使能中")
+    : "未准备";
+  badge.className = "tag " + (armed ? "bad" : "");
+  $("liveHost").textContent = liveInfo.host || "";
+  $("btnArm").textContent = `准备真机（使能 ${wl}）`;
+  $("btnArm").style.display = isCustom ? "none" : "";
+  const lines = [];
+  if (isCustom) {
+    lines.push("候选单路排查模式：同一时间只操作「当前选中」的 1 路；在下方卡片点『使能并测试此路』/『切换测试此路』。");
+    lines.push("切换候选时：先把所有已测/当前路按限速回各自起始位 P0，并保持扭矩（不发 torque_enable=0、不自动失能），再使能新候选。");
+    lines.push(`已批准候选：${wl}；单次点动硬上限 80 tick（约 7°），每次弹窗确认。`);
+    lines.push("使能走 READ（失败重试 1 次，仍失败整单中止不写）→ goal=当前位 → torque_enable=1；结束回 P0 保持扭矩并清理。");
+  } else if (!armed) {
+    lines.push(`未连接真机。点击「准备真机」会：READ 当前位置 → 写 goal=当前位 → torque_enable=1（白名单 ${wl}）。`);
+    if (group === "head") {
+      lines.push("头部核对：单次点动硬上限 80 tick；#1/#2 以实测 P0 为零点驱动模型；#11 仅真机（模型待补骨）。");
+    } else {
+      lines.push("就绪后模型以实际回读位置 P0 为起点；每次点动/中立位分步都会弹窗确认。");
+    }
+  } else {
+    lines.push(`真机已使能（保持扭矩，不失能）。单次点动 ≤${liveInfo.maxDelta} tick（硬上限 ${hardCap}）。`);
+    if (group === "head") {
+      lines.push("#1/#2 模型以 P0 为零点偏移；#11 模型无骨骼（只记录真机轴向）。");
+    }
+  }
+  if (armed) {
+    const p0 = Object.entries(liveInfo.startPositions || {})
+      .map(([k, v]) => `#${k}=${v}`).join("  ");
+    const cur = Object.entries(liveInfo.ticks || {})
+      .map(([k, v]) => `#${k}=${v}`).join("  ");
+    if (isCustom) {
+      lines.push(`当前选中：#${liveInfo.activeId ?? "--"}；已使能候选：[${(liveInfo.enabledIds || []).join(",")}]`);
+    }
+    if (p0) lines.push("起始位 P0：" + p0);
+    if (cur) lines.push("当前指令 tick：" + cur);
+    if (liveInfo.robotStatus) {
+      const rs = liveInfo.robotStatus;
+      lines.push("控制盒：connected=" + rs.connected + " tripped=" + rs.tripped +
+        " enabled=" + JSON.stringify(rs.enabled) + " loopHz=" + rs.loop_hz_actual);
+    }
+  }
+  if (liveInfo.lastPoint && liveInfo.lastPoint.ok) {
+    const lp = liveInfo.lastPoint;
+    lines.push(`上次点动：#${lp.servo_id} ${lp.from_tick} → ${lp.to_tick}（Δ${lp.delta_tick}，${lp.frames}帧/${lp.elapsed_s}s` +
+      (lp.readback_tick != null ? `，回读 ${lp.readback_tick}` : "") + "）");
+  }
+  if (liveInfo.lastRelease) {
+    const lr = liveInfo.lastRelease;
+    lines.push("上次释放：park=" + JSON.stringify(lr.park) + " shutdown=" + JSON.stringify(lr.shutdown) +
+      " cleanup=" + JSON.stringify(lr.cleanup));
+  }
+  $("liveStatus").textContent = lines.join("\n");
+  $("btnArm").disabled = busy || armed;
+  $("btnParkStart").disabled = busy || !armed;
+  $("btnRelease").disabled = busy || !armed;
+  if (isCustom) {
+    $("resetAll").textContent = armed ? "已测候选全部回起始位（保持扭矩）" : "回起始位（需先测试）";
+  } else {
+    $("resetAll").textContent = armed ? "全部回起始位（真机）" : "全部回中立位（3D）";
+  }
+  $("resetAll").disabled = busy || (streamInfo.active && group === "arm");
+}
+
+function renderPure3DCandidatePreview() {
+  const section = $("pure3dCandidateSection");
+  const box = $("candidatePreviewCards");
+  if (!section || !box) return;
+  const pure = !liveInfo.enabled && group === "arm";
+  section.style.display = pure ? "block" : "none";
+  if (!pure) { box.innerHTML = ""; return; }
+  box.innerHTML = "";
+  const step = 80;
+  const streamDisabled = streamInfo.active ? " disabled" : "";
+  for (const sid of PURE3D_CANDIDATE_IDS) {
+    const rt = joints[sid];
+    if (!rt) continue;
+    const cfg = rt.cfg;
+    const zero = Number(cfg.zero_ini_tick);
+    const tickVal = (rt.tick === null || rt.tick === undefined) ? zero : Number(rt.tick);
+    const delta = tickVal - zero;
+    const angle = angleDeg(cfg, tickVal, sid);
+    const boneText = cfg.bone
+      ? (rt.bone ? esc(cfg.bone) : `<span class="tag bad">骨骼未找到: ${esc(cfg.bone)}</span>`)
+      : `<span class="tag bad">未映射</span>`;
+    const logicalInfo = PREVIEW_LOGICAL_INFO[sid] || { plus: "逻辑 +", minus: "逻辑 -" };
+    const logicalSign = Number(cfg.logical_sign);
+    const rawPlus = (Number.isFinite(logicalSign) && logicalSign !== 0)
+      ? Math.round(step * logicalSign) : null;
+    const rawMinus = rawPlus === null ? null : -rawPlus;
+    const note = PREVIEW_LOGICAL_NOTE[sid] || "";
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="row1">
+        <div class="jname"><span class="jid">#${sid}</span>${esc(cfg.name || "")} <span class="tag">候选·待 3D 核对</span></div>
+        <div class="tick">${Math.round(tickVal)} tick</div>
+      </div>
+      <div class="meta">
+        骨骼 <b>${boneText}</b> · 轴 <b>${esc(cfg.axis || "--")}</b> · 候选 sign <b>${esc(cfg.sign ?? "--")}</b> · logical_sign <b>${esc(cfg.logical_sign ?? "--")}</b><br>
+        临时零点 = zero.ini <b>${zero}</b> · 当前原始 Δtick <b>${fmtRawDelta(delta)}</b> · 模型转角 <b>${angle.toFixed(2)}°</b><br>
+        <b>逻辑 +（${esc(logicalInfo.plus)}）</b> → raw Δtick <b>${rawPlus === null ? "--" : fmtRawDelta(rawPlus)}</b>；
+        <b>逻辑 −（${esc(logicalInfo.minus)}）</b> → raw Δtick <b>${rawMinus === null ? "--" : fmtRawDelta(rawMinus)}</b>
+        ${note ? `<br><span style="color:var(--muted)">${esc(note)}</span>` : ""}
+      </div>
+      <div class="btns">
+        <button data-preview-act="plus" data-sid="${sid}"${streamDisabled}>+（${esc(logicalInfo.plus)}）</button>
+        <button data-preview-act="minus" data-sid="${sid}"${streamDisabled}>−（${esc(logicalInfo.minus)}）</button>
+        <button class="neutral" data-preview-act="zero" data-sid="${sid}"${streamDisabled}>回临时零点</button>
+      </div>`;
+    box.appendChild(card);
+  }
+  // #1 禁用卡片（禁止绑定/驱动）
+  const j1 = (mapping && mapping.joints && mapping.joints["1"]) || {};
+  const disabledCard = document.createElement("div");
+  disabledCard.className = "card off";
+  disabledCard.innerHTML = `
+    <div class="row1">
+      <div class="jname"><span class="jid">#1</span>${esc(j1.name || "疑似卡住/顶限位")} <span class="tag bad">禁止绑定/驱动</span></div>
+      <div class="tick">--</div>
+    </div>
+    <div class="meta">疑似卡住，禁止绑定/驱动（+80 有声无动作）；本卡无可用点动按钮。</div>
+    <div class="btns">
+      <button disabled>+（禁用）</button>
+      <button disabled>−（禁用）</button>
+      <button class="neutral" disabled>回临时零点（禁用）</button>
+    </div>`;
+  box.appendChild(disabledCard);
+
+  box.querySelectorAll("button[data-preview-act]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (busy || streamInfo.active) return;
+      const sid = btn.dataset.sid;
+      const act = btn.dataset.previewAct;
+      const rt = joints[sid];
+      if (!rt) return;
+      const cfg = rt.cfg;
+      const zero = Number(cfg.zero_ini_tick);
+      const lo = Number(cfg.min_tick ?? mapping.limits.tick_min ?? 50);
+      const hi = Number(cfg.max_tick ?? mapping.limits.tick_max ?? 3600);
+      if (act === "zero") {
+        rt.tick = zero;
+      } else {
+        const logicalSign = Number(cfg.logical_sign);
+        if (!Number.isFinite(logicalSign) || logicalSign === 0) return;
+        // 逻辑 +：raw_delta = +80 × logical_sign；逻辑 -：raw_delta = -80 × logical_sign
+        const rawDelta = (act === "plus" ? step : -step) * logicalSign;
+        const cur = (rt.tick === null || rt.tick === undefined) ? zero : Number(rt.tick);
+        rt.tick = clamp(Math.round(cur + rawDelta), lo, hi);
+      }
+      applyAll();
+      renderUI();
+    });
+  });
+}
+
+function renderUI() {
+  const armBox = $("armCards");
+  armBox.innerHTML = "";
+  const armed = liveInfo.enabled && liveInfo.armed;
+  const isHead = group === "head";
+  const isCustom = group === "custom";
+  const activeId = (liveInfo.activeId === null || liveInfo.activeId === undefined)
+    ? null : Number(liveInfo.activeId);
+  const enabledIds = liveInfo.enabledIds || [];
+  const order = activeOrder.length ? activeOrder : armOrder;
+  const step = stepTick();
+  for (const sid of order) {
+    const rt = joints[sid];
+    if (!rt) continue;
+    const cfg = rt.cfg;
+    const card = document.createElement("div");
+    card.className = "card";
+    const tickVal = (rt.tick === null || rt.tick === undefined) ? null : Number(rt.tick);
+    const angle = angleDeg(cfg, tickVal, sid);
+    const zero = cfg.zero_ini_tick;
+    const diff = (rg) => (zero !== null && zero !== undefined)
+      ? `${rg - zero >= 0 ? "+" : ""}${Math.round(rg - zero)}` : "--";
+    const isActiveCustom = isCustom && activeId === Number(sid);
+    const wasEnabled = isCustom && enabledIds.includes(Number(sid));
+    const boneText = !cfg.bone
+      ? (isCustom
+          ? `模型无骨骼（只记录真机）`
+          : (isHead && sid === "11"
+              ? `<span class="tag bad">模型待补骨（#11 无骨骼映射）</span>`
+              : `<span class="tag bad">未映射</span>`))
+      : (rt.bone ? esc(cfg.bone) : `<span class="tag bad">骨骼未找到: ${esc(cfg.bone)}</span>`);
+    const statusTag = isCustom
+      ? (isActiveCustom
+          ? `<span class="tag bad">当前操作中</span>`
+          : (wasEnabled
+              ? `<span class="tag ok">已测·P0保持扭矩</span>`
+              : `<span class="tag">待测试</span>`))
+      : (cfg.verified
+          ? `<span class="tag ok">已确认</span>`
+          : `<span class="tag">${isHead ? "头部待核对" : "候选·待核对"}</span>`);
+    const base = baseTickFor(sid);
+    let metaHtml;
+    if (isCustom) {
+      const hasBase = base !== null && base !== undefined;
+      const deltaP0 = (hasBase && tickVal !== null) ? Math.round(tickVal - base) : null;
+      const deltaText = deltaP0 !== null
+        ? `${deltaP0 >= 0 ? "+" : ""}${deltaP0}` : "--";
+      const angleText = (hasBase && tickVal !== null && isModelActive(sid))
+        ? `${angle.toFixed(2)}°` : "--";
+      const boneLine = cfg.bone
+        ? `骨骼候选 <b>${boneText}</b> · 轴 <b>${esc(cfg.axis || "--")}</b> · sign <b>${esc(cfg.sign ?? "--")}</b>（待复测）`
+        : `骨骼 <b>${boneText}</b>`;
+      metaHtml = `
+        ${boneLine}<br>
+        零点基准 P0 <b>${hasBase ? base : "未使能"}</b>（zero.ini ${cfg.zero_ini_tick ?? "--"}）<br>
+        当前 tick <b>${tickVal !== null ? Math.round(tickVal) : "--"}</b> · ΔP0 <b>${deltaText}</b> · 模型转角 <b>${angleText}</b>`;
+    } else if (isHead) {
+      const hasBase = base !== null && base !== undefined;
+      const deltaP0 = (hasBase && tickVal !== null) ? Math.round(tickVal - base) : null;
+      const deltaText = deltaP0 !== null
+        ? `${deltaP0 >= 0 ? "+" : ""}${deltaP0}` : "--";
+      const angleText = (hasBase && tickVal !== null) ? `${angle.toFixed(2)}°` : "--";
+      metaHtml = `
+        骨骼 <b>${boneText}</b> · 轴 <b>${esc(cfg.axis || "--")}</b> · sign <b>${esc(cfg.sign ?? "--")}</b><br>
+        零点基准 P0 <b>${hasBase ? base : "未准备"}</b>（zero.ini ${cfg.zero_ini_tick ?? "--"}，旧 neutral ${cfg.neutral_tick ?? "未标定"}）<br>
+        当前 tick <b>${tickVal !== null ? Math.round(tickVal) : "--"}</b> · ΔP0 <b>${deltaText}</b> · 模型转角 <b>${angleText}</b>`;
+    } else {
+      const neutral = Number(cfg.neutral_tick);
+      metaHtml = `
+        骨骼 <b>${boneText}</b> · 轴 <b>${esc(cfg.axis || "--")}</b> · sign <b>${esc(cfg.sign)}</b><br>
+        neutral <b>${cfg.neutral_tick}</b>（zero.ini ${cfg.zero_ini_tick ?? "--"}，差 ${diff(cfg.neutral_tick)}）<br>
+        当前 Δtick <b>${tickVal !== null ? Math.round(tickVal - neutral) : "--"}</b> · 模型转角 <b>${tickVal !== null ? angle.toFixed(2) + "°" : "--"}</b>`;
+    }
+    const canPoint = isCustom ? (armed && isActiveCustom)
+      : (isHead ? armed : !streamInfo.active);
+    const dis = ((busy && armed) || !canPoint) ? " disabled" : "";
+    const selectDis = (busy || !liveInfo.enabled) ? " disabled" : "";
+    let buttonsHtml;
+    if (isCustom) {
+      if (isActiveCustom) {
+        buttonsHtml = `
+          <button data-act="plus" data-sid="${sid}"${dis}>+${step} tick（真机）</button>
+          <button data-act="minus" data-sid="${sid}"${dis}>−${step} tick（真机）</button>
+          <button class="neutral" data-act="return_start" data-sid="${sid}"${dis}>回起始位</button>`;
+      } else {
+        buttonsHtml = `<button class="primary" data-act="select_candidate" data-sid="${sid}"${selectDis}>${wasEnabled ? "切换测试此路" : "使能并测试此路"}</button>`;
+      }
+    } else {
+      const neutralBtn = isHead
+        ? `<button class="neutral" data-act="return_start" data-sid="${sid}"${dis}>回起始位</button>`
+        : (armed
+            ? `<button class="neutral" data-act="neutral_robot" data-sid="${sid}"${dis}>去中立位（分步）</button>`
+            : `<button class="neutral" data-act="neutral" data-sid="${sid}"${dis}>回中立位</button>`);
+      const liveSuffix = (!isHead && armed) ? "（真机）" : "";
+      buttonsHtml = `
+        <button data-act="plus" data-sid="${sid}"${dis}>+${step} tick${liveSuffix}</button>
+        <button data-act="minus" data-sid="${sid}"${dis}>−${step} tick${liveSuffix}</button>
+        ${neutralBtn}`;
+    }
+    card.innerHTML = `
+      <div class="row1">
+        <div class="jname"><span class="jid">#${sid}</span>${esc(cfg.name)} ${statusTag}</div>
+        <div class="tick">${tickVal !== null ? Math.round(tickVal) : "--"} tick</div>
+      </div>
+      <div class="meta">${metaHtml}</div>
+      <div class="btns">${buttonsHtml}</div>`;
+    armBox.appendChild(card);
+  }
+  armBox.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (busy) return;
+      const sid = btn.dataset.sid;
+      const act = btn.dataset.act;
+      const rt = joints[sid];
+      if (!rt) return;
+      if (act === "select_candidate") {
+        armSingle(sid);
+        return;
+      }
+      if (act === "plus" || act === "minus") {
+        const delta = act === "plus" ? step : -step;
+        if (isCustom) {
+          if (!liveInfo.enabled || !liveInfo.armed) {
+            showLiveMsg("请先使能并选中此候选");
+            return;
+          }
+          robotPoint(sid, delta);
+        } else if (isHead) {
+          if (!liveInfo.enabled || !liveInfo.armed) {
+            showLiveMsg("头部核对需先在 --live 模式点『准备真机』");
+            return;
+          }
+          robotPoint(sid, delta);
+        } else if (liveInfo.enabled && liveInfo.armed) {
+          robotPoint(sid, delta);
+        } else {
+          const cfg = rt.cfg;
+          const lo = Number(cfg.min_tick ?? mapping.limits.tick_min ?? 50);
+          const hi = Number(cfg.max_tick ?? mapping.limits.tick_max ?? 3600);
+          rt.tick = clamp(Math.round(Number(rt.tick) + delta), lo, hi);
+          applyAll();
+          renderUI();
+        }
+      } else if (act === "neutral") {
+        if (liveInfo.enabled && liveInfo.armed) return;
+        rt.tick = Number(rt.cfg.neutral_tick);
+        applyAll();
+        renderUI();
+      } else if (act === "neutral_robot") {
+        gotoNeutral(sid);
+      } else if (act === "return_start") {
+        returnJointToStart(sid);
+      }
+    });
+  });
+
+  const tbody = $("headTable").querySelector("tbody");
+  tbody.innerHTML = "";
+  const headOrder = (mapping.ui && mapping.ui.head_order) || ["1", "2", "11"];
+  const notes = [];
+  for (const sid of headOrder) {
+    const j = (mapping.joints || {})[sid];
+    if (!j) continue;
+    const bone = j.bone ? esc(j.bone) : `<span class="tag bad">未映射</span>`;
+    const neutral = (j.neutral_tick === null || j.neutral_tick === undefined)
+      ? `<span class="tag">未标定</span>` : j.neutral_tick;
+    const st = j.status === "suspected_stall_sound_no_motion"
+      ? `<span class="tag bad">疑似卡住·禁止驱动</span>`
+      : (j.status === "unmapped_no_bone"
+          ? `<span class="tag bad">无骨骼/未知</span>` : `<span class="tag">只读</span>`);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>#${sid} ${esc(j.name || "")}</td><td>${bone}</td><td>${neutral}</td>
+                    <td>${j.zero_ini_tick ?? "--"}</td><td>${st}</td>`;
+    tbody.appendChild(tr);
+    if (j.note) notes.push(`#${sid}: ${esc(j.note)}`);
+  }
+  $("headNote").innerHTML = notes.join("<br>");
+  $("mappingVersion").textContent = `mapping: ${mapping.version || "--"}`;
+  renderPure3DCandidatePreview();
+  updateLivePanel();
+}
+
+// ---------------- 真机联动（--live） ----------------
+
+async function refreshLiveState(forceRender = false) {
+  if (!liveInfo.enabled) return;
+  try {
+    const r = await fetch("/api/robot/state", { cache: "no-store" });
+    const d = await r.json();
+    if (!d.ok) return;
+    liveInfo.armed = !!d.armed;
+    liveInfo.host = d.host || liveInfo.host;
+    liveInfo.activeId = (d.active_id === undefined ? liveInfo.activeId : d.active_id);
+    liveInfo.enabledIds = Array.isArray(d.enabled_ids) ? d.enabled_ids.map(Number) : [];
+    if (d.group && (d.group !== group || (d.group === "custom" && activeOrder.length === 0))) {
+      setGroupLayout(d.group, d.whitelist);
+    } else if (Array.isArray(d.whitelist) && d.whitelist.length) {
+      liveInfo.whitelist = d.whitelist;
+    }
+    liveInfo.maxDelta = Number(d.max_delta_tick || liveInfo.maxDelta);
+    liveInfo.startPositions = d.start_positions || {};
+    liveInfo.ticks = d.ticks || {};
+    liveInfo.lastPoint = d.last_point || null;
+    liveInfo.lastRelease = d.last_release || null;
+    liveInfo.robotStatus = d.robot_status || null;
+    if (d.last_error && d.last_error !== liveInfo.lastError) {
+      showLiveMsg(d.last_error);
+      liveInfo.lastError = d.last_error;
+    }
+    if (!busy && liveInfo.armed) {
+      const before = Object.fromEntries(Object.keys(joints).map((k) => [k, joints[k].tick]));
+      syncTicksFromState(d);
+      const changed = Object.keys(joints).some((k) => before[k] !== joints[k].tick);
+      if (changed || forceRender) renderUI();
+    } else if (forceRender) {
+      renderUI();
+    } else {
+      updateLivePanel();
+    }
+  } catch (e) {
+    // 轮询失败不打断页面
+  }
+}
+
+async function armRobot() {
+  if (!liveInfo.enabled || busy) return;
+  const wl = (liveInfo.whitelist || (group === "head" ? [1, 2, 11] : [3, 6, 8, 13]));
+  const ok = confirm(
+    `准备真机（分组 ${group}，白名单 ${wl.join("/")}）\n\n` +
+    `将依次对 ${wl.length} 路执行：READ 当前位置（失败快速重试 1 次）→ 写 goal=当前位置 → torque_enable=1。\n` +
+    "任一路 READ 重试后仍失败：整单中止，不写任何默认位置。\n\n确认执行？");
+  if (!ok) return;
+  setBusy(true);
+  showLiveMsg("正在准备真机（READ→goal=当前位→torque=1）…", true);
+  try {
+    const r = await fetch("/api/robot/arm", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: "{}" });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "arm failed");
+    liveInfo.armed = true;
+    liveInfo.startPositions = d.start_positions || {};
+    liveInfo.ticks = d.ticks || {};
+    syncTicksFromState(d);
+    showLiveMsg("真机已使能；起始位 P0=" + JSON.stringify(d.start_positions), true);
+  } catch (e) {
+    liveInfo.armed = false;
+    showLiveMsg("准备真机失败：" + (e.message || e));
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function armSingle(sid) {
+  if (busy || !liveInfo.enabled) return;
+  const rt = joints[sid];
+  if (!rt) return;
+  const cfg = rt.cfg;
+  const active = (liveInfo.activeId === null || liveInfo.activeId === undefined)
+    ? null : Number(liveInfo.activeId);
+  const alreadyEnabled = (liveInfo.enabledIds || []).includes(Number(sid));
+  let msg;
+  if (active !== null && active !== Number(sid)) {
+    const acfg = joints[String(active)] ? joints[String(active)].cfg : null;
+    msg = `切换候选到 #${sid} ${cfg.name}\n\n` +
+      `1) 当前 #${active} ${acfg ? acfg.name : ""} 先按限速回它的起始位 P0\n` +
+      "2) 切换时保持扭矩（不发 torque_enable=0，不自动失能；之前已测路也保持 P0 扭矩）\n" +
+      `3) 对 #${sid} 执行：READ 当前位置（失败重试 1 次）→ 写 goal=当前位 → torque_enable=1\n` +
+      "   任一路 READ 重试后仍失败：整单中止，不写任何默认位置。\n\n确认切换？";
+  } else if (alreadyEnabled) {
+    msg = `重新选中已使能候选 #${sid} ${cfg.name}\n\n` +
+      "该路已保持扭矩且位于起始位 P0；将切换为当前唯一操作路（每次只动当前选中 1 路）。\n\n确认？";
+  } else {
+    msg = `使能并测试候选 #${sid} ${cfg.name}\n\n` +
+      "将对该路执行：READ 当前位置（失败重试 1 次）→ 写 goal=当前位置 → torque_enable=1。\n" +
+      "任一路 READ 重试后仍失败：整单中止，不写任何默认位置。\n" +
+      "使能后同一时间只操作这一路（单次 ≤80 tick，每次弹窗确认）。\n\n确认使能？";
+  }
+  if (!confirm(msg)) return;
+  setBusy(true);
+  try {
+    const r = await fetch("/api/robot/arm_single", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ servo_id: Number(sid) }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "arm_single failed");
+    liveInfo.armed = !!d.armed;
+    liveInfo.activeId = d.active_id;
+    liveInfo.enabledIds = d.enabled_ids || [];
+    liveInfo.startPositions = d.start_positions || {};
+    liveInfo.ticks = d.ticks || {};
+    syncTicksFromState(d);
+    const p0 = (d.start_positions || {})[String(sid)];
+    showLiveMsg(`当前操作 #${sid} ${cfg.name}；P0=${p0}；已使能候选=[${(d.enabled_ids || []).join(",")}]` +
+      "（切换保持扭矩，不失能）", true);
+  } catch (e) {
+    showLiveMsg("使能/切换失败：" + (e.message || e));
+  } finally {
+    setBusy(false);
+    await refreshLiveState(true);
+  }
+}
+
+async function robotPoint(sid, delta, opts = {}) {
+  if (busy || !liveInfo.enabled || !liveInfo.armed) return null;
+  if (group === "custom" && Number(liveInfo.activeId) !== Number(sid)) {
+    alert(`当前只能操作选中的 1 路（当前 #${liveInfo.activeId}）`);
+    return null;
+  }
+  const rt = joints[sid];
+  if (!rt) return null;
+  if (rt.tick === null || rt.tick === undefined) {
+    alert(`#${sid} 当前没有可用的 tick（需先点『准备真机』读取 P0）`);
+    return null;
+  }
+  const cfg = rt.cfg;
+  const lo = Number(cfg.min_tick ?? mapping.limits.tick_min ?? 50);
+  const hi = Number(cfg.max_tick ?? mapping.limits.tick_max ?? 3600);
+  const from = Math.round(Number(rt.tick));
+  const want = clamp(Math.round(from + delta), lo, hi);
+  const actual = want - from;
+  if (actual === 0) {
+    alert(`#${sid} 已在限位 ${from}，无法移动`);
+    return null;
+  }
+  if (Math.abs(actual) > liveInfo.maxDelta) {
+    alert(`单次点动 ${actual} tick 超过上限 ${liveInfo.maxDelta}`);
+    return null;
+  }
+  if (!opts.skipConfirm) {
+    const modelDeg = actual * 360 / 4095 * Number(cfg.sign);
+    const hasModel = !!(cfg.bone && cfg.sign !== null && cfg.sign !== undefined);
+    const modelLine = hasModel
+      ? `模型转角：${modelDeg >= 0 ? "+" : ""}${modelDeg.toFixed(2)}°\n`
+      : `模型：待补骨（#${sid} 本轮只记录真机轴向/方向）\n`;
+    const ok = confirm(
+      `真机同步点动确认\n\n` +
+      `#${sid} ${cfg.name}\n` +
+      `当前 tick：${from} → 目标：${want}（Δ${actual >= 0 ? "+" : ""}${actual} tick）\n` +
+      modelLine +
+      `限速：6°/帧、45°/s；仅动白名单 #${sid}。\n\n确认执行？`);
+    if (!ok) return null;
+  }
+  setBusy(true);
+  const degAbs = Math.abs(actual) * 360 / 4095;
+  const durationMs = Math.min(800, Math.max(120, degAbs / 45 * 1000));
+  const animP = animateTick(sid, from, want, durationMs);
+  try {
+    const r = await fetch("/api/robot/point", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ servo_id: Number(sid), delta_tick: actual }),
+    });
+    const d = await r.json();
+    await animP;
+    if (!d.ok) throw new Error(d.error || "point failed");
+    if (d.ticks) {
+      liveInfo.ticks = d.ticks;
+      syncTicksFromState(d);
+    }
+    liveInfo.lastPoint = d;
+    const rb = d.readback_tick != null ? `，回读 ${d.readback_tick}` : "";
+    showLiveMsg(`点动完成：#${sid} ${d.from_tick} → ${d.to_tick}（Δ${d.delta_tick}，${d.frames} 帧/${d.elapsed_s}s${rb}）`, true);
+    return d;
+  } catch (e) {
+    await animP;
+    showLiveMsg("点动失败：" + (e.message || e));
+    await refreshLiveState(true);
+    return null;
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function gotoNeutral(sid) {
+  if (busy || !liveInfo.enabled || !liveInfo.armed) {
+    showLiveMsg("请先点『准备真机』");
+    return;
+  }
+  const rt = joints[sid];
+  const cfg = rt.cfg;
+  if (cfg.neutral_tick === null || cfg.neutral_tick === undefined) {
+    showLiveMsg(`#${sid} 没有配置 neutral_tick`);
+    return;
+  }
+  const neutral = Number(cfg.neutral_tick);
+  let current = Math.round(Number(rt.tick));
+  if (current === neutral) {
+    alert(`#${sid} 已在模型中立位 neutral_tick=${neutral}`);
+    return;
+  }
+  const totalDelta = neutral - current;
+  const stepMax = liveInfo.maxDelta || 100;
+  const nSteps = Math.max(1, Math.ceil(Math.abs(totalDelta) / stepMax));
+  const planOk = confirm(
+    `中立位核对：#${sid} ${cfg.name}\n\n` +
+    `当前 tick：${current} → neutral_tick：${neutral}（Δ${totalDelta >= 0 ? "+" : ""}${totalDelta} tick）\n` +
+    `将拆成 ${nSteps} 步，每步 ≤ [${stepMax}] tick，每一步执行前都会再次弹窗确认。\n\n开始第 1 步？`);
+  if (!planOk) return;
+  let step = 0;
+  while (true) {
+    current = Math.round(Number(joints[sid].tick));
+    let remaining = neutral - current;
+    if (remaining === 0) {
+      showLiveMsg(`#${sid} 已到模型中立位 ${neutral}`, true);
+      break;
+    }
+    step += 1;
+    if (step > 6) {
+      showLiveMsg("步数异常，已停止", false);
+      break;
+    }
+    const chunk = Math.sign(remaining) * Math.min(Math.abs(remaining), stepMax);
+    const next = current + chunk;
+    if (step > 1) {
+      const ok = confirm(
+        `中立位核对：#${sid} ${cfg.name} 第 ${step} 步\n` +
+        `当前 tick：${current} → ${next}（Δ${chunk >= 0 ? "+" : ""}${chunk} tick）\n确认执行？`);
+      if (!ok) { showLiveMsg(`已停止：#${sid} 当前 ${current} tick`); break; }
+    }
+    const res = await robotPoint(sid, chunk, { skipConfirm: true });
+    if (!res) break;
+  }
+  renderUI();
+}
+
+async function returnJointToStart(sid) {
+  if (busy || !liveInfo.enabled || !liveInfo.armed) {
+    showLiveMsg("请先点『准备真机』");
+    return;
+  }
+  const rt = joints[sid];
+  if (!rt) return;
+  const p0 = liveInfo.startPositions[String(sid)];
+  if (p0 === undefined || p0 === null) {
+    showLiveMsg(`#${sid} 缺少起始位 P0`);
+    return;
+  }
+  const target = Number(p0);
+  let current = Math.round(Number(rt.tick));
+  if (current === target) {
+    alert(`#${sid} 已在起始位 P0=${target}`);
+    return;
+  }
+  const stepMax = stepTick();
+  const totalDelta = target - current;
+  const nSteps = Math.max(1, Math.ceil(Math.abs(totalDelta) / stepMax));
+  if (!confirm(
+    `回起始位：#${sid} ${rt.cfg.name}\n\n` +
+    `当前 tick：${current} → 起始位 P0：${target}（Δ${totalDelta >= 0 ? "+" : ""}${totalDelta} tick）\n` +
+    `将拆成 ${nSteps} 步，每步 ≤ ${stepMax} tick，每步执行前再次确认。\n\n开始第 1 步？`)) return;
+  let step = 0;
+  while (true) {
+    current = Math.round(Number(joints[sid].tick));
+    const remaining = target - current;
+    if (remaining === 0) {
+      showLiveMsg(`#${sid} 已回到起始位 P0=${target}`, true);
+      break;
+    }
+    step += 1;
+    if (step > 8) { showLiveMsg("步数异常，已停止", false); break; }
+    const chunk = Math.sign(remaining) * Math.min(Math.abs(remaining), stepMax);
+    const next = current + chunk;
+    if (step > 1) {
+      const ok = confirm(
+        `回起始位：#${sid} ${rt.cfg.name} 第 ${step} 步\n` +
+        `当前 tick：${current} → ${next}（Δ${chunk >= 0 ? "+" : ""}${chunk} tick）\n确认执行？`);
+      if (!ok) { showLiveMsg(`已停止：#${sid} 当前 ${current} tick`); break; }
+    }
+    const res = await robotPoint(sid, chunk, { skipConfirm: true });
+    if (!res) break;
+  }
+  renderUI();
+}
+
+async function parkStartRobot() {
+  if (busy || !liveInfo.enabled || !liveInfo.armed) return;
+  const ok = confirm(
+    "回起始位（保持使能、不失能）\n\n" +
+    "将经 TCP park 让控制盒本地按限速平滑回到本次准备时记录的起始位 P0：\n" +
+    JSON.stringify(liveInfo.startPositions) + "\n\n确认执行？");
+  if (!ok) return;
+  setBusy(true);
+  try {
+    const r = await fetch("/api/robot/park_start", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: "{}" });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "park failed");
+    liveInfo.ticks = d.ticks || liveInfo.startPositions;
+    syncTicksFromState(d);
+    showLiveMsg("已回起始位 P0（保持使能）", true);
+    await refreshLiveState(true);
+  } catch (e) {
+    showLiveMsg("回起始位失败：" + (e.message || e));
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function releaseRobot() {
+  if (busy) return;
+  const ok = confirm(
+    "结束并释放真机？\n\n" +
+    "1) 先按限速回起始位 P0 并保持扭矩（不自动失能）\n" +
+    "2) 关闭控制盒串口 fd / 停止临时流式服务\n" +
+    "3) 删除控制盒 /tmp 临时文件\n\n确认释放？");
+  if (!ok) return;
+  setBusy(true);
+  showLiveMsg("正在回位并释放…", true);
+  try {
+    const r = await fetch("/api/robot/release", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: "{}" });
+    const d = await r.json();
+    liveInfo.armed = false;
+    if (!d.ok) showLiveMsg("释放返回异常：" + JSON.stringify(d));
+    else showLiveMsg("已回位并释放：park=" + JSON.stringify(d.park) +
+      " shutdown=" + JSON.stringify(d.shutdown) + " cleanup=" + JSON.stringify(d.cleanup), true);
+    liveInfo.lastRelease = d;
+  } catch (e) {
+    showLiveMsg("释放请求失败：" + (e.message || e));
+  } finally {
+    setBusy(false);
+    await refreshLiveState(true);
+  }
+}
+
+function bindLiveControls() {
+  $("btnArm").addEventListener("click", armRobot);
+  $("btnParkStart").addEventListener("click", parkStartRobot);
+  $("btnRelease").addEventListener("click", releaseRobot);
+  $("resetAll").addEventListener("click", () => {
+    if (busy) return;
+    if (streamInfo.active && group === "arm") return;   // 实时流驱动中禁用手动回中立位
+    if (liveInfo.enabled && liveInfo.armed) {
+      parkStartRobot();
+      return;
+    }
+    if (group === "head") {
+      showLiveMsg("头部核对需先点『准备真机』（以实测 P0 为零点）");
+      return;
+    }
+    if (group === "custom") {
+      showLiveMsg("候选排查需先在卡片上点『使能并测试此路』");
+      return;
+    }
+    if (window.modelCheck) window.modelCheck.resetAll();
+  });
+  $("reloadMapping").addEventListener("click", () => { if (!busy) loadAll(); });
+  const vSlider = $("virtualLeftRollSlider");
+  if (vSlider) {
+    vSlider.addEventListener("input", () => {
+      setVirtualLeftRollManual(vSlider.value);
+    });
+  }
+  const vZero = $("virtualLeftRollZero");
+  if (vZero) {
+    vZero.addEventListener("click", () => setVirtualLeftRollManual(0));
+  }
+}
+
+async function initLive() {
+  try {
+    const h = await (await fetch("/api/health", { cache: "no-store" })).json();
+    liveInfo.enabled = !!h.live_enabled;
+    liveInfo.armed = !!h.live_armed;
+    setGroupLayout(h.group || "arm", h.whitelist || null);
+  } catch (e) {
+    liveInfo.enabled = false;
+    setGroupLayout("arm");
+  }
+  if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
+  if (liveInfo.enabled) {
+    await refreshLiveState(true);
+    livePollTimer = setInterval(() => refreshLiveState(false), 1500);
+  } else {
+    // 纯 3D 预览模式：候选关节用 zero_ini_tick 作临时零点初始化
+    resetPure3DCandidateTicks();
+    applyAll();
+    updateLivePanel();
+  }
+  renderUI();
+}
+
+async function loadAll() {
+  $("loading").classList.remove("hidden");
+  $("loading").textContent = "正在加载模型与映射配置…";
+  $("error").textContent = "";
+  try {
+    mapping = await (await fetch("/model_mapping.json", { cache: "no-store" })).json();
+    armOrder = ((mapping.ui && mapping.ui.arm_order) || ["3", "6", "8", "13"]).map(String);
+    setGroupLayout(group);
+    const glbRel = (mapping.model && mapping.model.glb) || "model/web/robot_check.glb";
+    const glbUrl = "/" + glbRel.replace(/^\/+/, "");
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync(glbUrl, (ev) => {
+      if (ev.total) {
+        $("loading").textContent = `加载模型 ${(ev.loaded / ev.total * 100).toFixed(0)}%`;
+      }
+    });
+    if (modelRoot) scene.remove(modelRoot);
+    modelRoot = gltf.scene;
+    scene.add(modelRoot);
+    modelRoot.updateMatrixWorld(true);
+
+    const foundBones = [];
+    modelRoot.traverse((o) => {
+      if (o.isBone || (o.name && /^C\d\d_/.test(o.name))) foundBones.push(o.name);
+    });
+    glbInfo = { verts: 0, bones: foundBones.length };
+    modelRoot.traverse((o) => {
+      if (o.isMesh) {
+        if (o.geometry && o.geometry.attributes.position) {
+          glbInfo.verts += o.geometry.attributes.position.count;
+        }
+        o.frustumCulled = false;
+        if (o.material) {
+          // 源模型是开口薄壳 kitbash，材质为 doubleSided：保持双面渲染，避免缺面/背面发黑
+          o.material.side = THREE.DoubleSide;
+          o.material.envMapIntensity = 0.75;
+          // 兜底：限制异常的高光颜色因子（旧 GLB 的 KHR_materials_specular 曾写入 2.0）
+          if (o.material.specularColor) {
+            o.material.specularColor.r = Math.min(1, o.material.specularColor.r);
+            o.material.specularColor.g = Math.min(1, o.material.specularColor.g);
+            o.material.specularColor.b = Math.min(1, o.material.specularColor.b);
+          }
+          const maxAniso = renderer.capabilities.getMaxAnisotropy();
+          for (const key of ["map", "normalMap", "roughnessMap", "metalnessMap"]) {
+            if (o.material[key]) o.material[key].anisotropy = Math.min(8, maxAniso);
+          }
+          o.material.needsUpdate = true;
+        }
+      }
+    });
+
+    joints = {};
+    const missing = [];
+    for (const sid of Object.keys(mapping.joints || {})) {
+      const cfg = mapping.joints[sid];
+      let bone = null;
+      if (cfg.bone) {
+        bone = modelRoot.getObjectByName(cfg.bone);
+        if (!bone) missing.push(`${sid}:${cfg.bone}`);
+      }
+      const rt = {
+        cfg,
+        bone,
+        restLocalQuat: bone ? bone.quaternion.clone() : null,
+        restWorldQuat: null,
+        tick: cfg.neutral_tick !== null && cfg.neutral_tick !== undefined
+          ? Number(cfg.neutral_tick) : null,
+        targetTick: null,
+      };
+      if (bone) {
+        const wq = new THREE.Quaternion();
+        bone.getWorldQuaternion(wq);
+        rt.restWorldQuat = wq.clone();
+      }
+      joints[sid] = rt;
+    }
+    if (missing.length) $("error").textContent = "配置里的骨骼在 GLB 中找不到：" + missing.join(", ");
+    // 虚拟左肩外展骨骼（不在 model_mapping joints 内）
+    virtualLeftRollBone = modelRoot.getObjectByName("C04_左肩R");
+    virtualLeftRollRestLocalQuat = virtualLeftRollBone
+      ? virtualLeftRollBone.quaternion.clone() : null;
+    virtualLeftRollRestWorldQuat = null;
+    if (virtualLeftRollBone) {
+      const vwq = new THREE.Quaternion();
+      virtualLeftRollBone.getWorldQuaternion(vwq);
+      virtualLeftRollRestWorldQuat = vwq.clone();
+    }
+    applyAll();
+    window.modelCheck = {
+      getState: () => ({
+        mappingVersion: mapping.version,
+        glb: glbInfo,
+        ticks: Object.fromEntries(Object.entries(joints).map(([k, v]) => [k, v.tick])),
+        angleDeg: Object.fromEntries(Object.entries(joints)
+          .filter(([k, v]) => isModelActive(k))
+          .map(([k, v]) => [k, angleDeg(v.cfg, v.tick, k)])),
+        live: { ...liveInfo },
+        stream: {
+          active: streamInfo.active,
+          seq: streamInfo.seq,
+          live: streamInfo.live,
+          mode: streamInfo.mode,
+          source: streamInfo.source,
+          targets: { ...streamInfo.targets },
+        },
+      }),
+      setTick: (sid, tick) => {
+        const rt = joints[String(sid)];
+        if (!rt) return false;
+        const cfg = rt.cfg;
+        const lo = Number(cfg.min_tick ?? mapping.limits.tick_min ?? 50);
+        const hi = Number(cfg.max_tick ?? mapping.limits.tick_max ?? 3600);
+        rt.tick = clamp(Math.round(Number(tick)), lo, hi);
+        applyAll();
+        renderUI();
+        return true;
+      },
+      resetAll: () => {
+        if (group === "head") return;
+        for (const rt of Object.values(joints)) {
+          if (rt.cfg.preview_enabled && rt.cfg.neutral_tick !== null &&
+              rt.cfg.neutral_tick !== undefined) {
+            rt.tick = Number(rt.cfg.neutral_tick);
+          }
+        }
+        if (!liveInfo.enabled && group === "arm") {
+          resetPure3DCandidateTicks();
+        }
+        applyAll();
+        renderUI();
+      },
+      // 仅用于本地验收截图/调试：设置相机位置与注视点
+      setView: (pos, target) => {
+        camera.position.set(Number(pos[0]), Number(pos[1]), Number(pos[2]));
+        controls.target.set(Number(target[0]), Number(target[1]), Number(target[2]));
+        controls.update();
+        renderer.render(scene, camera);
+        return true;
+      },
+    };
+    await initLive();
+    startPreviewPolling();
+    $("loading").classList.add("hidden");
+    console.log("[model-check] ready", window.modelCheck.getState());
+  } catch (err) {
+    $("loading").classList.add("hidden");
+    $("error").textContent = "加载失败：" + (err && err.message ? err.message : String(err));
+    console.error(err);
+  }
+}
+
+initScene();
+bindLiveControls();
+loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+{
+  "_comment": "按 figurobot-console 的 27 个实装舵机核对后的关节表。坐标=Blender 世界坐标（Z 向上，模型面朝 -Y，单位=模型单位，总高 4.512）。",
+  "_side_convention": "模型面朝 -Y；机器人自身左侧 = +X（Blender）。本表 left/right 一律指机器人自身左右。",
+  "_source_console": "figurobot-console 上游仓库 (commit bc370e7) ; local: <path-to-console-repo>/figurobot-console.html",
+  "_source_ids": "figurobot-console.html 的 SERVO_IDS：27 个实装 ID，未装 5/10/18/31/32。",
+  "_source_mapping": "ID→部位采用 2026-11-17 真机实测映射（mimic_config.json / 项目记忆），控制台 HTML 的 JOINT_NAMES 与 SKELETON 是左右对称猜测，已知除 1/2/3 外大面积错误。腰 12/14/15/16/17 与腿 19-30 沿用控制台拓扑（尚无实测差异证据）。",
+  "_status_meaning": {
+    "confirmed": "阶段 1 已放置 + 真机实测确认 ID（实心球）",
+    "corrected": "阶段 1 已放置且 ID 实测，但 Z 位置由面部高度修正到颈部（实心球）",
+    "assigned": "阶段 1 腕部位置已存在，本次按实测映射补上 ID（实心球）",
+    "estimated": "本次按控制台拓扑 + 网格截面估计，待真机/解剖核对（空心线框球）"
+  },
+  "_audit": {
+    "console_installed_servo_count": 27,
+    "before_marker_count": 8,
+    "before_servo_ids_mapped": 6,
+    "before_wrist_markers_unmapped": 2,
+    "added_estimated_count": 18,
+    "total_after": 27,
+    "model_has_armature": false,
+    "note": "模型本身是单一静态网格（660069 顶点，无骨架、无蒙皮）；阶段 1 只是放了 Empty 标记。"
+  },
+  "joints": [
+    {
+      "servo_id": 1,
+      "name": "head_yaw",
+      "name_zh": "头Y",
+      "group": "head",
+      "pos": [
+        0.0,
+        -0.03,
+        3.94
+      ],
+      "status": "corrected",
+      "origin": "阶段1 head_yaw；ID 实测=头 yaw；Z 由 4.060 修正到颈部"
+    },
+    {
+      "servo_id": 2,
+      "name": "head_pitch",
+      "name_zh": "头P",
+      "group": "head",
+      "pos": [
+        0.0,
+        -0.03,
+        3.76
+      ],
+      "status": "corrected",
+      "origin": "阶段1 head_pitch；ID 实测=头 pitch；Z 由 4.100 修正到颈部"
+    },
+    {
+      "servo_id": 11,
+      "name": "head_third",
+      "name_zh": "头第三路",
+      "group": "head",
+      "pos": [
+        0.0,
+        -0.03,
+        3.85
+      ],
+      "status": "estimated",
+      "origin": "实测 11=头第三路；位置按颈部三轴串联估计"
+    },
+    {
+      "servo_id": 13,
+      "name": "shoulder_left_pitch",
+      "name_zh": "左肩P",
+      "group": "left_arm",
+      "pos": [
+        0.43,
+        0.16,
+        3.52
+      ],
+      "status": "confirmed",
+      "origin": "阶段1 定位 + 实测 13=左肩前抬"
+    },
+    {
+      "servo_id": 3,
+      "name": "elbow_left_flex",
+      "name_zh": "左肘",
+      "group": "left_arm",
+      "pos": [
+        0.53,
+        0.315,
+        3.0
+      ],
+      "status": "confirmed",
+      "origin": "阶段1 定位 + 实测 3=左肘"
+    },
+    {
+      "servo_id": 4,
+      "name": "wrist_left_a",
+      "name_zh": "左腕A",
+      "group": "left_arm",
+      "pos": [
+        0.693,
+        0.281,
+        2.407
+      ],
+      "status": "assigned",
+      "origin": "阶段1 wrist_left 位置；实测 4=左腕两路之一"
+    },
+    {
+      "servo_id": 7,
+      "name": "wrist_left_b",
+      "name_zh": "左腕B",
+      "group": "left_arm",
+      "pos": [
+        0.669,
+        0.286,
+        2.494
+      ],
+      "status": "assigned",
+      "origin": "阶段1 wrist_left 沿小臂向肘偏移 0.09；实测 7=左腕两路之一"
+    },
+    {
+      "servo_id": 6,
+      "name": "shoulder_right_abd",
+      "name_zh": "右肩外展",
+      "group": "right_arm",
+      "pos": [
+        -0.435,
+        -0.1,
+        3.47
+      ],
+      "status": "confirmed",
+      "origin": "阶段1 定位 + 实测 6=右肩外展"
+    },
+    {
+      "servo_id": 8,
+      "name": "elbow_right_flex",
+      "name_zh": "右肘",
+      "group": "right_arm",
+      "pos": [
+        -0.47,
+        -0.156,
+        3.003
+      ],
+      "status": "confirmed",
+      "origin": "阶段1 定位 + 实测 8=右肘"
+    },
+    {
+      "servo_id": 9,
+      "name": "wrist_right",
+      "name_zh": "右腕",
+      "group": "right_arm",
+      "pos": [
+        -0.597,
+        -0.215,
+        2.35
+      ],
+      "status": "assigned",
+      "origin": "阶段1 wrist_right 位置；实测 9=右腕"
+    },
+    {
+      "servo_id": 12,
+      "name": "waist_yaw",
+      "name_zh": "腰Y",
+      "group": "waist",
+      "pos": [
+        0.0,
+        -0.02,
+        2.55
+      ],
+      "status": "estimated",
+      "origin": "控制台拓扑 12=腰Y；躯干中线估计"
+    },
+    {
+      "servo_id": 14,
+      "name": "waist_roll",
+      "name_zh": "腰R",
+      "group": "waist",
+      "pos": [
+        0.0,
+        -0.02,
+        2.7
+      ],
+      "status": "estimated",
+      "origin": "控制台拓扑 14=腰R；躯干中线估计"
+    },
+    {
+      "servo_id": 15,
+      "name": "waist_pitch",
+      "name_zh": "腰P",
+      "group": "waist",
+      "pos": [
+        0.0,
+        -0.02,
+        2.85
+      ],
+      "status": "estimated",
+      "origin": "控制台拓扑 15=腰P；躯干中线估计"
+    },
+    {
+      "servo_id": 16,
+      "name": "chest_pitch",
+      "name_zh": "胸P",
+      "group": "waist",
+      "pos": [
+        0.0,
+        -0.02,
+        3.02
+      ],
+      "status": "estimated",
+      "origin": "控制台拓扑 16=胸P；躯干中线估计"
+    },
+    {
+      "servo_id": 17,
+      "name": "chest_roll",
+      "name_zh": "胸R",
+      "group": "waist",
+      "pos": [
+        0.0,
+        -0.02,
+        3.18
+      ],
+      "status": "estimated",
+      "origin": "控制台拓扑 17=胸R；躯干中线估计"
+    },
+    {
+      "servo_id": 19,
+      "name": "hip_left_pitch",
+      "name_zh": "左髋P",
+      "group": "left_leg",
+      "pos": [
+        0.175,
+        -0.01,
+        2.32
+      ],
+      "status": "estimated",
+      "origin": "左大腿轴线外推 + 控制台拓扑 19=左髋P"
+    },
+    {
+      "servo_id": 21,
+      "name": "hip_left_roll",
+      "name_zh": "左髋R",
+      "group": "left_leg",
+      "pos": [
+        0.235,
+        -0.01,
+        2.37
+      ],
+      "status": "estimated",
+      "origin": "髋三轴串联，向外偏移 0.06；控制台 21=左髋R"
+    },
+    {
+      "servo_id": 29,
+      "name": "hip_left_yaw",
+      "name_zh": "左髋Y",
+      "group": "left_leg",
+      "pos": [
+        0.175,
+        -0.01,
+        2.42
+      ],
+      "status": "estimated",
+      "origin": "髋三轴串联，向上偏移 0.10；控制台 29=左髋Y"
+    },
+    {
+      "servo_id": 23,
+      "name": "knee_left",
+      "name_zh": "左膝",
+      "group": "left_leg",
+      "pos": [
+        0.32,
+        0.0,
+        1.51
+      ],
+      "status": "estimated",
+      "origin": "网格膝部收窄/接缝 z≈1.50；控制台 23=左膝"
+    },
+    {
+      "servo_id": 25,
+      "name": "ankle_left_pitch",
+      "name_zh": "左踝P",
+      "group": "left_leg",
+      "pos": [
+        0.355,
+        0.25,
+        0.47
+      ],
+      "status": "estimated",
+      "origin": "小腿轴线下端 z≈0.47；控制台 25=左踝P"
+    },
+    {
+      "servo_id": 27,
+      "name": "ankle_left_roll",
+      "name_zh": "左踝R",
+      "group": "left_leg",
+      "pos": [
+        0.355,
+        0.25,
+        0.56
+      ],
+      "status": "estimated",
+      "origin": "踝两轴串联，向上偏移 0.09；控制台 27=左踝R"
+    },
+    {
+      "servo_id": 20,
+      "name": "hip_right_pitch",
+      "name_zh": "右髋P",
+      "group": "right_leg",
+      "pos": [
+        -0.24,
+        -0.095,
+        2.32
+      ],
+      "status": "estimated",
+      "origin": "右大腿轴线外推 + 控制台拓扑 20=右髋P"
+    },
+    {
+      "servo_id": 22,
+      "name": "hip_right_roll",
+      "name_zh": "右髋R",
+      "group": "right_leg",
+      "pos": [
+        -0.3,
+        -0.095,
+        2.37
+      ],
+      "status": "estimated",
+      "origin": "髋三轴串联，向外偏移 0.06；控制台 22=右髋R"
+    },
+    {
+      "servo_id": 30,
+      "name": "hip_right_yaw",
+      "name_zh": "右髋Y",
+      "group": "right_leg",
+      "pos": [
+        -0.24,
+        -0.095,
+        2.42
+      ],
+      "status": "estimated",
+      "origin": "髋三轴串联，向上偏移 0.10；控制台 30=右髋Y"
+    },
+    {
+      "servo_id": 24,
+      "name": "knee_right",
+      "name_zh": "右膝",
+      "group": "right_leg",
+      "pos": [
+        -0.265,
+        -0.33,
+        1.51
+      ],
+      "status": "estimated",
+      "origin": "网格膝部收窄/接缝 z≈1.51；控制台 24=右膝"
+    },
+    {
+      "servo_id": 26,
+      "name": "ankle_right_pitch",
+      "name_zh": "右踝P",
+      "group": "right_leg",
+      "pos": [
+        -0.262,
+        -0.19,
+        0.47
+      ],
+      "status": "estimated",
+      "origin": "小腿轴线下端 z≈0.47；控制台 26=右踝P"
+    },
+    {
+      "servo_id": 28,
+      "name": "ankle_right_roll",
+      "name_zh": "右踝R",
+      "group": "right_leg",
+      "pos": [
+        -0.262,
+        -0.19,
+        0.56
+      ],
+      "status": "estimated",
+      "origin": "踝两轴串联，向上偏移 0.09；控制台 28=右踝R"
+    }
+  ]
+}

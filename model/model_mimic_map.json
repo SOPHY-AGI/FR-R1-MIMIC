@@ -1,0 +1,252 @@
+{
+  "_comment": "正面摄像头 2D 人体 angle → 控制台模型关节相对角。输出 absolute angle = 180 + rel；Blender 端再乘 joints_3d.json 的 sign。",
+  "_note": "source 是 pose_schema.human_adapter 的 canonical 名；waist_pitch_signed 是流脚本根据 torso_vector.dx 补符号后的躯干侧倾。前面看不出的前后向/腕/髋 yaw 暂不驱动，enabled=false。 3/7 肩P 用侧视（--side-view）的 abduction_signed；没有侧视时保持 0。",
+  "fps": 20,
+  "joints": [
+    {
+      "servo_id": 1,
+      "source": "head_yaw",
+      "sign": 1,
+      "scale": 0.8,
+      "min_deg": -45,
+      "max_deg": 45,
+      "enabled": true
+    },
+    {
+      "servo_id": 2,
+      "source": "neck_pitch",
+      "sign": 1,
+      "scale": 0.7,
+      "min_deg": -10,
+      "max_deg": 35,
+      "enabled": true
+    },
+    {
+      "servo_id": 4,
+      "source": "shoulder_left_pitch",
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -10,
+      "max_deg": 85,
+      "enabled": true
+    },
+    {
+      "servo_id": 9,
+      "source": "shoulder_right_pitch",
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -10,
+      "max_deg": 85,
+      "enabled": true
+    },
+    {
+      "servo_id": 6,
+      "source": "elbow_left_pitch",
+      "sign": 1,
+      "scale": 0.7,
+      "min_deg": 0,
+      "max_deg": 120,
+      "enabled": true
+    },
+    {
+      "servo_id": 11,
+      "source": "elbow_right_pitch",
+      "sign": 1,
+      "scale": 0.7,
+      "min_deg": 0,
+      "max_deg": 120,
+      "enabled": true
+    },
+    {
+      "servo_id": 3,
+      "source": "side_left_flexion",
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -30,
+      "max_deg": 80,
+      "enabled": true,
+      "_note": "侧视前抬实测；侧视无数据时用正面 2D 上臂投影长度估计"
+    },
+    {
+      "servo_id": 7,
+      "source": "side_right_flexion",
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -30,
+      "max_deg": 80,
+      "enabled": true,
+      "_note": "侧视前抬实测；侧视无数据时用正面 2D 上臂投影长度估计"
+    },
+    {
+      "servo_id": 8,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -40,
+      "max_deg": 40,
+      "enabled": false
+    },
+    {
+      "servo_id": 13,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -40,
+      "max_deg": 40,
+      "enabled": false
+    },
+    {
+      "servo_id": 12,
+      "source": "waist_yaw",
+      "sign": 1,
+      "scale": 0.8,
+      "min_deg": -35,
+      "max_deg": 35,
+      "enabled": true
+    },
+    {
+      "servo_id": 14,
+      "source": "waist_pitch_signed",
+      "sign": 1,
+      "scale": 0.6,
+      "min_deg": -25,
+      "max_deg": 25,
+      "enabled": true
+    },
+    {
+      "servo_id": 17,
+      "source": "waist_pitch_signed",
+      "sign": 1,
+      "scale": 0.4,
+      "min_deg": -20,
+      "max_deg": 20,
+      "enabled": true
+    },
+    {
+      "servo_id": 15,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -30,
+      "max_deg": 30,
+      "enabled": false
+    },
+    {
+      "servo_id": 16,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -30,
+      "max_deg": 30,
+      "enabled": false
+    },
+    {
+      "servo_id": 21,
+      "source": "hip_left_pitch",
+      "sign": 1,
+      "scale": 0.9,
+      "min_deg": -10,
+      "max_deg": 40,
+      "enabled": true
+    },
+    {
+      "servo_id": 22,
+      "source": "hip_right_pitch",
+      "sign": 1,
+      "scale": 0.9,
+      "min_deg": -10,
+      "max_deg": 40,
+      "enabled": true
+    },
+    {
+      "servo_id": 23,
+      "source": "knee_left_pitch",
+      "sign": 1,
+      "scale": 0.6,
+      "min_deg": 0,
+      "max_deg": 90,
+      "enabled": true
+    },
+    {
+      "servo_id": 24,
+      "source": "knee_right_pitch",
+      "sign": 1,
+      "scale": 0.6,
+      "min_deg": 0,
+      "max_deg": 90,
+      "enabled": true
+    },
+    {
+      "servo_id": 25,
+      "source": "ankle_left_pitch",
+      "sign": 1,
+      "scale": 0.4,
+      "min_deg": -15,
+      "max_deg": 25,
+      "enabled": true
+    },
+    {
+      "servo_id": 26,
+      "source": "ankle_right_pitch",
+      "sign": 1,
+      "scale": 0.4,
+      "min_deg": -15,
+      "max_deg": 25,
+      "enabled": true
+    },
+    {
+      "servo_id": 19,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -40,
+      "max_deg": 40,
+      "enabled": false
+    },
+    {
+      "servo_id": 20,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -40,
+      "max_deg": 40,
+      "enabled": false
+    },
+    {
+      "servo_id": 27,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -30,
+      "max_deg": 30,
+      "enabled": false
+    },
+    {
+      "servo_id": 28,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -30,
+      "max_deg": 30,
+      "enabled": false
+    },
+    {
+      "servo_id": 29,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -30,
+      "max_deg": 30,
+      "enabled": false
+    },
+    {
+      "servo_id": 30,
+      "source": null,
+      "sign": 1,
+      "scale": 1.0,
+      "min_deg": -30,
+      "max_deg": 30,
+      "enabled": false
+    }
+  ]
+}
