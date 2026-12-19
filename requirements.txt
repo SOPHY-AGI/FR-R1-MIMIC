@@ -1,6 +1,4 @@
-# All dependencies required to run main_mimic_demo.py / mimic_side.py.
-# Note: pose_schema.py / safety.py / mimic_config.py use only the standard library.
-# The bridge (bridge/) uses only the standard library + adb; no pip packages needed.
-opencv-python
 numpy
+scipy
+opencv-python
 onnxruntime
