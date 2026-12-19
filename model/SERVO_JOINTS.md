@@ -1,222 +1,222 @@
-# Figurobot 3D 模型舵机关节核对
+# Figurobot 3D Model Servo Joint Verification
 
-> 历史文档：`model/initial.blend`、`model/robot_servo_map.blend` 等 `.blend`
-> 已清理；当前保留 `model/servo_joints.json` 数据与 `model/robot_console_rig_live.blend`，
-> 下方打开/重建命令仅作历史记录。
+> Historical document: .blend files such as `model/initial.blend` and `model/robot_servo_map.blend`
+> were removed; the documentation identifies `model/servo_joints.json` and `model/robot_console_rig_live.blend` as retained.
+> The opening/rebuild commands below are historical.
 
-核对日期：2026-11-26  
-核对对象：`model/initial.blend`（无底座/支杆版，总高 4.512 模型单位，模型面朝 -Y）  
-依据：`figurobot-console` 上游仓库（`<console-repo-url>`，
-本地 clone `<path-to-console-repo>`，commit `bc370e7`）
-的 `figurobot-console.html`（`SERVO_IDS` 第 801 行；`JOINT_NAMES` 第 816 行；
-`SKELETON` 第 1969 行）。  
-实测映射来源：`mimic_config.json` + 2026-11-17 真机标定记录。
+Audit date: 2026-11-26
+Subject: `model/initial.blend` (no base/support rod, height 4.512 model units, faces -Y).
+Reference: upstream `figurobot-console` repository (`<console-repo-url>`,
+local clone `<path-to-console-repo>`, commit `bc370e7`),
+`figurobot-console.html` (`SERVO_IDS` line 801; `JOINT_NAMES` line 816;
+`SKELETON` line 1969).
+Measured mapping sources: `mimic_config.json` + physical robot calibration records from 2026-11-17.
 
-## 结论（先看这个）
+## Conclusions (Read First)
 
-1. **这个 model 本身没有骨架**：`model/initial.blend` 只有一个 mesh —— `node_0`，
-   660,069 顶点，没有 Armature、没有蒙皮权重、没有父子层级。所谓“关节”目前只是
-   Empty 标记，不是可动骨骼。
-2. 控制台实际装配 **27 个舵机**（`1,2,3,4,6,7,8,9,11,12,13,14,15,16,17,19,20,
-   21,22,23,24,25,26,27,28,29,30`；缺 5/10/18/31/32），因此模型应有 **27 个关节位置**。
-3. 阶段 1 只放了 **8 个 Empty**：6 个有舵机 ID（1、2、3、6、8、13），2 个腕部位置未编号。
-   **按 27 个实装舵机核对，原来的覆盖率是 6/27（按“有位置标记”算 9/27）。**
-4. 本次已补齐成 **27/27**：
-   - **实心球 9 个** = 已定位 / 真机实测（1、2、3、4、6、7、8、9、13）
-   - **空心线框球 18 个** = 按控制台拓扑 + 网格截面估计，**待核对**（11、腰 5 个、腿 12 个）
-5. 模型左右**不对称**（不是镜像）：右腿在前、左腿在后；左臂略向后、右臂略向前。
-   关节坐标已按模型实际姿态取，不是对称套用。
+1. **The model itself has no rig:** `model/initial.blend` has only one mesh, `node_0`,
+   with 660,069 vertices, no Armature, skin weights or parent-child hierarchy. The joints are currently
+   Empty markers, not movable bones.
+2. The console lists **27 installed servos** (`1,2,3,4,6,7,8,9,11,12,13,14,15,16,17,19,20,
+   21,22,23,24,25,26,27,28,29,30`; missing 5/10/18/31/32), so the model should have **27 joint positions**.
+3. Stage 1 placed only **8 Empties**: six with servo IDs (1, 2, 3, 6, 8, 13) and two unnumbered wrist positions.
+   **Against the 27 installed servos, original coverage was 6/27 (9/27 counting position markers).**
+4. This revision completes **27/27**:
+   - **9 solid spheres** = located/measured on hardware (1, 2, 3, 4, 6, 7, 8, 9, 13).
+   - **18 hollow wireframe spheres** = estimates based on console topology and mesh sections, **pending verification** (11, 5 waist, 12 legs).
+5. The model is **asymmetric**, not mirrored: right leg forward, left leg back; left arm slightly back, right arm slightly forward.
+   Joint coordinates follow actual model pose, not a symmetric template.
 
-## 数量核对（逐项数控制台文件）
+## Count Verification (Parsing the Console File)
 
-直接解析 `figurobot-console.html` 的结果：
+Direct parsing of `figurobot-console.html` gives:
 
-| 项目 | 数量 | 说明 |
+| Item | Count | Description |
 |---|---|---|
-| `SERVO_IDS` 实装 ID | **27** | 1,2,3,4,6,7,8,9,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,28,29,30 |
-| 未装 ID | 5 个 | 5,10,18,31,32（总线是 32 个 ID 位，实装 27 个，不是 32 个关节） |
-| `SKELETON` 行数 | 28 | 含根节点 `骨盆`（servoId=null），有舵机 ID 的行 = **27** |
-| `SKELETON` 舵机 ID | **27** | 与 `SERVO_IDS` 完全一致，无缺失、无重复、无多余 |
-| `JOINT_NAMES` 条目 | **27** | 同 27 个 ID |
-| 本模型 `servo_joints.json` | **27** | 与 `SERVO_IDS` 集合完全相等；`SERVO_JOINTS` 27 个 Empty、`SERVO_MARKERS` 27 个球 |
+| `SERVO_IDS` installed IDs | **27** | 1,2,3,4,6,7,8,9,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,28,29,30 |
+| Uninstalled IDs | 5 | 5,10,18,31,32 (32 bus ID slots, 27 installed, not 32 joints) |
+| `SKELETON` rows | 28 | Includes pelvis root `骨盆` (servoId=null); rows with servo IDs = **27** |
+| `SKELETON` servo IDs | **27** | Matches `SERVO_IDS` exactly; no omissions, duplicates or extras |
+| `JOINT_NAMES` entries | **27** | Same 27 IDs |
+| Model `servo_joints.json` | **27** | Exactly equals `SERVO_IDS` set; `SERVO_JOINTS` has 27 Empties, `SERVO_MARKERS` 27 spheres |
 
-**总数答案：27 对 27，数量正确。**
+**Total: 27 versus 27, correct count.**
 
-但按部位拆开，控制台和本模型有一处**分布差异**（总数仍然都是 27）：
+However, the console and this model differ in **regional distribution** (both totals remain 27):
 
-| 部位 | 控制台 `SKELETON` | 本模型（真机实测映射） |
+| Region | Console `SKELETON` | This model (measured hardware mapping) |
 |---|---|---|
-| 头 | 2（1、2） | **3**（1、2、11） |
-| 左臂 | 4（3、4、6、8） | 4（13、3、4、7） |
-| 右臂 | 4（7、9、11、13） | **3**（6、8、9） |
-| 腰 | 5（12、14、15、16、17） | 5（同） |
-| 左腿 | 6（19、21、23、25、27、29） | 6（同） |
-| 右腿 | 6（20、22、24、26、28、30） | 6（同） |
-| **合计** | **27** | **27** |
+| Head | 2 (1, 2) | **3** (1, 2, 11) |
+| Left arm | 4 (3, 4, 6, 8) | 4 (13, 3, 4, 7) |
+| Right arm | 4 (7, 9, 11, 13) | **3** (6, 8, 9) |
+| Waist | 5 (12, 14, 15, 16, 17) | 5 (same) |
+| Left leg | 6 (19, 21, 23, 25, 27, 29) | 6 (same) |
+| Right leg | 6 (20, 22, 24, 26, 28, 30) | 6 (same) |
+| **Total** | **27** | **27** |
 
-差异原因：实测 `11 = 头第三路`，而控制台把 11 猜成右肘。所以 11 从“右臂”挪到“头”，
-不是少放或多放；左右臂的 3/6/8/13 也按实测改了角色。总数不受影响。
+Reason: measurements identify 11 as the third head channel, while the console guessed right elbow. ID 11 therefore moves from right arm to head,
+not an omission or duplicate. Roles for 3/6/8/13 also follow measurements; total unchanged.
 
-### 为什么左右臂不对称
+### Why the Arms Are Asymmetric
 
-先分成两件事：
+Separate two issues:
 
-**1）舵机自由度分配（真机 vs 控制台猜测）**
+**1) Servo DOF distribution (hardware vs console inference)**
 
-- 27 个实装舵机：腿 12 + 腰 5 = 17，剩 **10 个给上半身**。
-- 控制台按左右对称猜：头 2 + 左臂 4 + 右臂 4 = 10。
-- 真机实测记录：头 3（1、2、11）+ 左臂 4（13、3、4、7）+ 右臂 3（6、8、9）= 10。
-- 差别就在 **11 号**：控制台猜“右肘”，实测是“头第三路”。总数仍是 10 个上半身 /
-  27 个全身，只是 11 从右臂挪到了头。
-- 4/7 是左腕两路、9 是右腕，所以左腕比右腕多一个轴；左肩 13 是前后 pitch，
-  右肩 6 是外展，两条肩轴也不一样。
-- 这不是模型放错，是机器人本身的舵机分配。控制台 `SKELETON` 的注释自己写了
-  “关节映射基于左右对称推测”，它没有真机依据。
+- 27 installed servos: legs 12 + waist 5 = 17, leaving **10 for the upper body**.
+- Console assumes bilateral symmetry: head 2 + left arm 4 + right arm 4 = 10.
+- Recorded hardware measurements: head 3 (1, 2, 11) + left arm 4 (13, 3, 4, 7) + right arm 3 (6, 8, 9) = 10.
+- The difference is **ID 11**: console guessed right elbow; measurement indicates third head channel. Still 10 upper-body /
+  27 whole-body joints; 11 is reassigned from arm to head.
+- 4/7 are two left wrist channels, 9 is right wrist, so the left wrist has an extra axis. Left shoulder 13 is forward/back pitch,
+  right shoulder 6 is abduction; the two shoulder axes also differ.
+- This reflects the recorded robot servo distribution, not misplaced model joints. Console `SKELETON` comments state
+  that its mapping was inferred from bilateral symmetry rather than measured hardware.
 
-**2）模型站姿（mesh 本身）**
+**2) Model standing pose (mesh itself)**
 
-- 源 mesh 不是对称 T-pose：左肩 y=+0.160 / 右肩 y=-0.100；左肘 y=+0.315 /
-  右肘 y=-0.156；左踝 y=+0.250 / 右踝 y=-0.190。
-- 也就是**左臂偏后、右臂偏前；左腿偏后、右腿偏前**。关节是按实际网格放的，
-  没有做镜像。
-- 如果要左右对称的绑定，需要先把 mesh 重新摆成对称姿势（或镜像一侧），
-  只改关节标记是不够的。
+- Source mesh is not a symmetric T-pose: left shoulder y=+0.160 / right shoulder y=-0.100; left elbow y=+0.315 /
+  right elbow y=-0.156; left ankle y=+0.250 / right ankle y=-0.190.
+- Thus **left arm and leg are farther back; right arm and leg are farther forward**. Joints follow actual mesh positions,
+  without mirroring.
+- Symmetric binding requires repositioning the mesh into a symmetric pose (or mirroring one side) first;
+  changing only the joint markers is insufficient.
 
-**证据强度（重要）**
+**Strength of Evidence (Important)**
 
-- 3、6、8、13 有 2026-11-17 的单关节 probe 记录（`calibrate_robot.py` 顶部）。
-- 1、2、4、7、9、11 是现场观察 + `mimic_config.json` 记录，仓库里没有逐关节
-  原始日志。要 100% 确认，可在控制台“关节控制”里逐个使能、点动 30–60 tick，
-  看哪只手/头动；机器人会动，先清场。
-- 厂家为什么这样设计（头 3 轴、左腕 2 轴、右腕 1 轴），没有官方关节表，无法给
-  确定原因；能确定的只是“27 个舵机的预算这样分”。头部多一轴、单侧腕多一轴
-  可能是为表情/挥手，但这只是推测。
+- IDs 3, 6, 8, 13 have individual probe records from 2026-11-17 (top of `calibrate_robot.py`).
+- IDs 1, 2, 4, 7, 9, 11 are based on on-site observations + `mimic_config.json`; raw per-joint
+  logs are not in the repository. For confirmation, individually enable joints in the console and jog 30–60 ticks
+  to observe which arm/hand/head moves. The robot will move; clear the area first.
+- Why the manufacturer chose this allocation (head 3 axes, left wrist 2, right wrist 1) cannot be established without an official joint table.
+  Only the recorded allocation of the 27-servo budget is known. The additional head/wrist axes
+  may support expression/waving, but that is speculation.
 
-## 重要：控制台 HTML 的关节表不能直接信
+## Important: Do Not Rely on the Console HTML Joint Table Alone
 
-控制台 `JOINT_NAMES` / `SKELETON` 的注释自己写了“按左右对称推测”。真机实测结果
-（`mimic_config.json`）与之大面积不符：
+Console `JOINT_NAMES` / `SKELETON` comments describe mapping inferred from bilateral symmetry. Recorded measurements
+(`mimic_config.json`) differ substantially:
 
-| 舵机 ID | 控制台 HTML 写法 | 2026-11-17 真机实测 |
+| Servo ID | Console HTML | 2026-11-17 measured hardware |
 |---|---|---|
-| 3 | 左肩 A | **左肘** |
-| 4 | 左肩 B | **左腕 A** |
-| 6 | 左肘 | **右肩外展** |
-| 7 | 右肩 A | **左腕 B** |
-| 8 | 左腕 | **右肘** |
-| 9 | 右肩 B | **右腕** |
-| 11 | 右肘 | **头第三路** |
-| 13 | 右腕 | **左肩前抬（pitch）** |
+| 3 | Left shoulder A | **Left elbow** |
+| 4 | Left shoulder B | **Left wrist A** |
+| 6 | Left elbow | **Right shoulder abduction** |
+| 7 | Right shoulder A | **Left wrist B** |
+| 8 | Left wrist | **Right elbow** |
+| 9 | Right shoulder B | **Right wrist** |
+| 11 | Right elbow | **Third head channel** |
+| 13 | Right wrist | **Left shoulder forward lift (pitch)** |
 
-所以本表：**头/臂用真机实测映射**；只有腰（12/14/15/16/17）和腿（19–30）
-没有实测反证，沿用控制台的拓扑命名。两条手臂自由度本来就不对称：
+This table therefore uses **measured mappings for head/arms**. Waist (12/14/15/16/17) and legs (19–30)
+retain console topology names because no contradictory measurements were recorded. The arm DOFs are asymmetric:
 
-- 左臂 4 个：13 肩 pitch + 3 肘 + 4/7 腕两路
-- 右臂 3 个：6 肩外展 + 8 肘 + 9 腕
-- 头 3 个：1 头 yaw + 2 头 pitch + 11 头第三路
-- 腰 5 个 + 左腿 6 个 + 右腿 6 个
+- Left arm 4: 13 shoulder pitch + 3 elbow + 4/7 two wrist channels.
+- Right arm 3: 6 shoulder abduction + 8 elbow + 9 wrist.
+- Head 3: 1 head yaw + 2 head pitch + 11 third head channel.
+- Waist 5 + left leg 6 + right leg 6.
 
-## 27 个关节位置表
+## 27-Joint Position Table
 
-图例：● = 实心球（已定位/实测）　○ = 空心线框球（估计待核）  
-坐标单位 = 模型单位；Z 向上；机器人自身左侧 = +X。
+Legend: ● = solid sphere (located/measured); ○ = hollow wireframe sphere (estimated, pending verification).
+Coordinates in model units; Z up; robot's own left side = +X.
 
-| 符号 | ID | 名称 | 位置 (x, y, z) | 状态 | 依据/来源 |
+| Marker | ID | Name | Position (x, y, z) | Status | Basis/source |
 |---|---|---|---|---|---|
-| ● | 1 | 头Y | 0.000, -0.030, 3.940 | 已实测·位置修正 | 阶段 1 head_yaw；实测 1=头 yaw；Z 由 4.060 修正到颈部 |
-| ● | 2 | 头P | 0.000, -0.030, 3.760 | 已实测·位置修正 | 阶段 1 head_pitch；实测 2=头 pitch；Z 由 4.100 修正到颈部 |
-| ● | 3 | 左肘 | 0.530, 0.315, 3.000 | 已实测 | 阶段 1 定位 + 实测 3=左肘 |
-| ● | 4 | 左腕A | 0.693, 0.281, 2.407 | 位置已有·ID新分配 | 阶段 1 wrist_left 位置；实测 4=左腕两路之一 |
-| ● | 6 | 右肩外展 | -0.435, -0.100, 3.470 | 已实测 | 阶段 1 定位 + 实测 6=右肩外展 |
-| ● | 7 | 左腕B | 0.669, 0.286, 2.494 | 位置已有·ID新分配 | 阶段 1 wrist_left 沿小臂向肘偏移 0.09；实测 7=左腕两路之一 |
-| ● | 8 | 右肘 | -0.470, -0.156, 3.003 | 已实测 | 阶段 1 定位 + 实测 8=右肘 |
-| ● | 9 | 右腕 | -0.597, -0.215, 2.350 | 位置已有·ID新分配 | 阶段 1 wrist_right 位置；实测 9=右腕 |
-| ○ | 11 | 头第三路 | 0.000, -0.030, 3.850 | 估计待核 | 实测 11=头第三路；位置按颈部三轴串联估计 |
-| ○ | 12 | 腰Y | 0.000, -0.020, 2.550 | 估计待核 | 控制台拓扑 12=腰Y；躯干中线估计 |
-| ● | 13 | 左肩P | 0.430, 0.160, 3.520 | 已实测 | 阶段 1 定位 + 实测 13=左肩前抬 |
-| ○ | 14 | 腰R | 0.000, -0.020, 2.700 | 估计待核 | 控制台拓扑 14=腰R；躯干中线估计 |
-| ○ | 15 | 腰P | 0.000, -0.020, 2.850 | 估计待核 | 控制台拓扑 15=腰P；躯干中线估计 |
-| ○ | 16 | 胸P | 0.000, -0.020, 3.020 | 估计待核 | 控制台拓扑 16=胸P；躯干中线估计 |
-| ○ | 17 | 胸R | 0.000, -0.020, 3.180 | 估计待核 | 控制台拓扑 17=胸R；躯干中线估计 |
-| ○ | 19 | 左髋P | 0.175, -0.010, 2.320 | 估计待核 | 左大腿轴线外推 + 控制台 19=左髋P |
-| ○ | 20 | 右髋P | -0.240, -0.095, 2.320 | 估计待核 | 右大腿轴线外推 + 控制台 20=右髋P |
-| ○ | 21 | 左髋R | 0.235, -0.010, 2.370 | 估计待核 | 髋三轴串联，向外偏移 0.06；控制台 21=左髋R |
-| ○ | 22 | 右髋R | -0.300, -0.095, 2.370 | 估计待核 | 髋三轴串联，向外偏移 0.06；控制台 22=右髋R |
-| ○ | 23 | 左膝 | 0.320, 0.000, 1.510 | 估计待核 | 网格膝部收窄/接缝 z≈1.50；控制台 23=左膝 |
-| ○ | 24 | 右膝 | -0.265, -0.330, 1.510 | 估计待核 | 网格膝部收窄/接缝 z≈1.51；控制台 24=右膝 |
-| ○ | 25 | 左踝P | 0.355, 0.250, 0.470 | 估计待核 | 小腿轴线下端 z≈0.47；控制台 25=左踝P |
-| ○ | 26 | 右踝P | -0.262, -0.190, 0.470 | 估计待核 | 小腿轴线下端 z≈0.47；控制台 26=右踝P |
-| ○ | 27 | 左踝R | 0.355, 0.250, 0.560 | 估计待核 | 踝两轴串联，向上偏移 0.09；控制台 27=左踝R |
-| ○ | 28 | 右踝R | -0.262, -0.190, 0.560 | 估计待核 | 踝两轴串联，向上偏移 0.09；控制台 28=右踝R |
-| ○ | 29 | 左髋Y | 0.175, -0.010, 2.420 | 估计待核 | 髋三轴串联，向上偏移 0.10；控制台 29=左髋Y |
-| ○ | 30 | 右髋Y | -0.240, -0.095, 2.420 | 估计待核 | 髋三轴串联，向上偏移 0.10；控制台 30=右髋Y |
+| ● | 1 | Head yaw | 0.000, -0.030, 3.940 | Measured; position corrected | Stage 1 head_yaw; measured 1=head yaw; Z corrected from 4.060 to neck |
+| ● | 2 | Head pitch | 0.000, -0.030, 3.760 | Measured; position corrected | Stage 1 head_pitch; measured 2=head pitch; Z corrected from 4.100 to neck |
+| ● | 3 | Left elbow | 0.530, 0.315, 3.000 | Measured | Stage 1 location + measured 3=left elbow |
+| ● | 4 | Left wrist A | 0.693, 0.281, 2.407 | Existing position; new ID assignment | Stage 1 wrist_left; measured 4=one of two left wrist channels |
+| ● | 6 | Right shoulder abduction | -0.435, -0.100, 3.470 | Measured | Stage 1 location + measured 6=right shoulder abduction |
+| ● | 7 | Left wrist B | 0.669, 0.286, 2.494 | Existing position; new ID assignment | Stage 1 wrist_left shifted 0.09 toward elbow; measured 7=one of two left wrist channels |
+| ● | 8 | Right elbow | -0.470, -0.156, 3.003 | Measured | Stage 1 location + measured 8=right elbow |
+| ● | 9 | Right wrist | -0.597, -0.215, 2.350 | Existing position; new ID assignment | Stage 1 wrist_right; measured 9=right wrist |
+| ○ | 11 | Third head channel | 0.000, -0.030, 3.850 | Estimated; pending verification | Measured 11=third head channel; estimated position from three serial neck axes |
+| ○ | 12 | Waist yaw | 0.000, -0.020, 2.550 | Estimated; pending verification | Console topology 12=waist yaw; torso centerline estimate |
+| ● | 13 | Left shoulder pitch | 0.430, 0.160, 3.520 | Measured | Stage 1 location + measured 13=left shoulder forward lift |
+| ○ | 14 | Waist roll | 0.000, -0.020, 2.700 | Estimated; pending verification | Console topology 14=waist roll; torso centerline estimate |
+| ○ | 15 | Waist pitch | 0.000, -0.020, 2.850 | Estimated; pending verification | Console topology 15=waist pitch; torso centerline estimate |
+| ○ | 16 | Chest pitch | 0.000, -0.020, 3.020 | Estimated; pending verification | Console topology 16=chest pitch; torso centerline estimate |
+| ○ | 17 | Chest roll | 0.000, -0.020, 3.180 | Estimated; pending verification | Console topology 17=chest roll; torso centerline estimate |
+| ○ | 19 | Left hip pitch | 0.175, -0.010, 2.320 | Estimated; pending verification | Extrapolated left thigh axis + console 19=left hip pitch |
+| ○ | 20 | Right hip pitch | -0.240, -0.095, 2.320 | Estimated; pending verification | Extrapolated right thigh axis + console 20=right hip pitch |
+| ○ | 21 | Left hip roll | 0.235, -0.010, 2.370 | Estimated; pending verification | Three serial hip axes, offset 0.06 outward; console 21=left hip roll |
+| ○ | 22 | Right hip roll | -0.300, -0.095, 2.370 | Estimated; pending verification | Three serial hip axes, offset 0.06 outward; console 22=right hip roll |
+| ○ | 23 | Left knee | 0.320, 0.000, 1.510 | Estimated; pending verification | Mesh knee narrowing/seam z≈1.50; console 23=left knee |
+| ○ | 24 | Right knee | -0.265, -0.330, 1.510 | Estimated; pending verification | Mesh knee narrowing/seam z≈1.51; console 24=right knee |
+| ○ | 25 | Left ankle pitch | 0.355, 0.250, 0.470 | Estimated; pending verification | Lower end of shin axis z≈0.47; console 25=left ankle pitch |
+| ○ | 26 | Right ankle pitch | -0.262, -0.190, 0.470 | Estimated; pending verification | Lower end of shin axis z≈0.47; console 26=right ankle pitch |
+| ○ | 27 | Left ankle roll | 0.355, 0.250, 0.560 | Estimated; pending verification | Two serial ankle axes, offset 0.09 upward; console 27=left ankle roll |
+| ○ | 28 | Right ankle roll | -0.262, -0.190, 0.560 | Estimated; pending verification | Two serial ankle axes, offset 0.09 upward; console 28=right ankle roll |
+| ○ | 29 | Left hip yaw | 0.175, -0.010, 2.420 | Estimated; pending verification | Three serial hip axes, offset 0.10 upward; console 29=left hip yaw |
+| ○ | 30 | Right hip yaw | -0.240, -0.095, 2.420 | Estimated; pending verification | Three serial hip axes, offset 0.10 upward; console 30=right hip yaw |
 
-## 本次修正说明
+## Corrections in This Revision
 
-- **1、2 号头关节下移**：阶段 1 放在 z=4.060 / 4.100，渲染出来落在脸颊/眼睛高度
-  （见 `out/align/final_front_head.png`），不是转轴位置。本次移到颈部领口内的
-  3.940 / 3.760，第三路 11 夹在中间（3.850）。位置仍需按真机颈部结构复核。
-- **4、7、9 号腕部**：阶段 1 只有两个未编号的腕点，本次按实测映射拆成左腕 A/B
-  （4、7，沿小臂串列 0.09）和右腕 9。
-- **11、腰、腿共 18 个是新增估计**：模型是穿衣/穿鞋的连续网格，腰和髋被裙摆遮住，
-  只能按躯干中线、腿轴线、膝/踝收窄处估计；没有拆件，不保证就是真实舵机中心。
-- **头/臂之外全部沿用控制台拓扑**：12/14/15/16/17 和 19–30 的“P/R/Y”命名来自
-  `SKELETON`，若真机实测有出入，以实测为准。
+- **Lower head joints 1 and 2:** stage 1 used z=4.060 / 4.100, which rendered at cheek/eye level
+  (see `out/align/final_front_head.png`), not the rotation axis. They were moved into the neck/collar
+  to 3.940 / 3.760, with third channel 11 between them (3.850). Positions still require physical neck verification.
+- **Wrist IDs 4, 7, 9:** stage 1 had two unnumbered wrist points; this revision splits them according to measured mapping into left wrist A/B
+  (4, 7; separated by 0.09 along forearm) and right wrist 9.
+- **18 new estimates for ID 11, waist and legs:** the model is a clothed/shod continuous mesh, with waist and hips obscured by the skirt.
+  Positions were estimated from torso centerline, leg axes and knee/ankle narrowing without disassembly; actual servo centers are not guaranteed.
+- **All joints other than head/arms retain console topology:** P/R/Y naming for 12/14/15/16/17 and 19–30 comes from
+  `SKELETON`. If actual measurements differ, measurements take precedence.
 
-## 文件
+## Files
 
-| 文件 | 说明 |
+| File | Description |
 |---|---|
-| `model/robot_servo_map.blend` | **打开这个**：27 个关节 Empty + 彩色球 + ID 数字 + 图例 + 11 个正交相机 |
-| `model/servo_joints.json` | 关节表（脚本的唯一数据源，可直接改坐标后重跑） |
-| `scripts/build_servo_map.py` | 由 JSON 生成 .blend（不修改 `initial.blend`） |
-| `scripts/render_servo_map.py` | 两遍 Workbench 渲染 + 合成校验图 |
-| `out/servo_map/front.png` | 正面全景（带图例和 ID） |
-| `out/servo_map/back.png` | 背面全景（背面数字/图例） |
-| `out/servo_map/left.png`、`right.png` | 左右侧视（只看球位置） |
-| `out/servo_map/head_*.png` | 颈部特写 |
-| `out/servo_map/torso_*.png` | 腰/髋特写 |
-| `out/servo_map/legs_*.png` | 膝/踝特写 |
+| `model/robot_servo_map.blend` | **Open this** in the historical workflow: 27 joint Empties + colored spheres + ID numbers + legend + 11 orthographic cameras |
+| `model/servo_joints.json` | Joint table (single source of data for script; edit coordinates and rerun) |
+| `scripts/build_servo_map.py` | Generate .blend from JSON (does not modify `initial.blend`) |
+| `scripts/render_servo_map.py` | Two-pass Workbench rendering + composite validation image |
+| `out/servo_map/front.png` | Full front view with legend and IDs |
+| `out/servo_map/back.png` | Full back view with rear numbers/legend |
+| `out/servo_map/left.png`, `right.png` | Left/right side views (sphere positions only) |
+| `out/servo_map/head_*.png` | Neck close-ups |
+| `out/servo_map/torso_*.png` | Waist/hip close-ups |
+| `out/servo_map/legs_*.png` | Knee/ankle close-ups |
 
-## 如何打开检查
+## Opening and Inspection
 
-### 方式 A：直接看渲染图（最快）
+### Method A: View the Renders (Fastest)
 
-打开 `out/servo_map/front.png`、`back.png`、`torso_front.png`、`legs_front.png` 即可。
-实心球=已定位，空心线框球=估计待核，球上的数字就是舵机 ID。
+Open `out/servo_map/front.png`, `back.png`, `torso_front.png` and `legs_front.png`.
+Solid spheres = located; hollow wireframe spheres = estimates pending verification; sphere numbers are servo IDs.
 
-### 方式 B：在 Blender 里打开（可旋转/选中/改坐标）
+### Method B: Open in Blender (Rotate/Select/Edit Coordinates)
 
-1. 本机已装 **Blender 5.3**：
+1. **Blender 5.3** was installed on the test machine:
    `D:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
-   （桌面快捷方式“Blender 5.3”）。
-2. 双击 `model/robot_servo_map.blend`；如果 `.blend` 没有关联到 Blender，
-   先开 Blender → **File > Open** → 选这个文件。也可以直接命令行：
+   (desktop shortcut "Blender 5.3").
+2. Double-click `model/robot_servo_map.blend`. If .blend is not associated with Blender,
+   open Blender → **File > Open** → select the file. Alternatively use the command line:
    ```bat
    "D:\Program Files\Blender Foundation\Blender 5.3\blender.exe" ^
      "<repo-root>\model\robot_servo_map.blend"
    ```
-3. 打开后：
-   - 小键盘 **1** = 正面，**3** = 右侧，**Ctrl+1** = 背面，**7** = 顶视。
-   - 没有小键盘就按 **`~`**（数字 1 左边）打开视图饼菜单，选 Front / Back / Right。
-   - **Numpad 0** = 进入相机视角；当前场景相机是正面的 `CAM_front`。
-   - 鼠标中键拖动旋转，滚轮缩放，Shift+中键平移。
-   - 顶部 **Z** → Solid / Wireframe / X-Ray 切换显示。
-   - 彩色球都勾了 **In Front**，Solid 模式下也能透过身体看到（包括体内关节）。
-4. 右上角 **Outliner** 里的集合：
-   - `SERVO_JOINTS`：27 个关节 Empty（真正的位置源）
-   - `SERVO_MARKERS`：彩色球（实心/空心）
-   - `SERVO_LABELS_F`：正面 ID 数字
-   - `SERVO_LABELS_B`：背面 ID + 背面图例（默认在视口隐藏；看背面时点它的复选框打开）
-   - `SERVO_LEGEND`：正面图例
-   - `SERVO_CAMERAS`：11 个正交相机（front/back/left/right/头/躯干/腿）
-5. 点选一个彩色球（或 Outliner 里的 `J13_shoulder_left_pitch`），在
-   **Object Properties（右下角橙色方块页签）> Custom Properties** 里能看到
+3. After opening:
+   - Numpad **1** = front, **3** = right, **Ctrl+1** = back, **7** = top.
+   - Without a numpad, press **`~`** (left of 1) for the view pie menu; select Front / Back / Right.
+   - **Numpad 0** = camera view; current scene camera is front `CAM_front`.
+   - Drag middle mouse to orbit, scroll to zoom, Shift+middle mouse to pan.
+   - **Z** → Solid / Wireframe / X-Ray to change display mode.
+   - Colored spheres have **In Front** enabled, so Solid mode shows them through the body (including internal joints).
+4. Collections in the upper-right **Outliner**:
+   - `SERVO_JOINTS`: 27 joint Empties (actual position source).
+   - `SERVO_MARKERS`: colored spheres (solid/hollow).
+   - `SERVO_LABELS_F`: front ID numbers.
+   - `SERVO_LABELS_B`: rear IDs + rear legend (hidden in viewport by default; enable for back view).
+   - `SERVO_LEGEND`: front legend.
+   - `SERVO_CAMERAS`: 11 orthographic cameras (front/back/left/right/head/torso/legs).
+5. Select a colored sphere (or `J13_shoulder_left_pitch` in Outliner); in
+   **Object Properties (orange square tab at lower right) > Custom Properties**, view
    `servo_id`、`role`、`role_zh`、`status`、`origin`。
-6. 想读文字版总结：把任意区域切成 **Text Editor**，左上角选 `README_servo_map`。
-7. 看背面：**Ctrl+Numpad 1**，再在 Outliner 打开 `SERVO_LABELS_B` 的可见性。
+6. For a text summary, switch any area to **Text Editor**, select `README_servo_map` at top left.
+7. Back view: **Ctrl+Numpad 1**, then enable `SERVO_LABELS_B` visibility in Outliner.
 
-### 重新生成
+### Regeneration
 
 ```bat
 "D:\Program Files\Blender Foundation\Blender 5.3\blender.exe" ^
@@ -226,12 +226,12 @@
   -b model/robot_servo_map.blend --python scripts/render_servo_map.py
 ```
 
-改坐标只改 `model/servo_joints.json` 里的 `pos`，然后重跑上面两条。
+To change coordinates, edit only `pos` in `model/servo_joints.json`, then rerun the two commands above.
 
-## 下一步建议
+## Recommended Next Steps
 
-1. **先核对 18 个空心球**：膝、踝在网格上能看到接缝；腰、髋被衣服遮住，需要真机拆件
-   或侧视照片确认。确认后把 `status` 改成 `confirmed` 并修坐标。
-2. **再做骨架**：这 27 个位置目前只是 Empty。要真正驱动模型，需要建 Armature +
-   蒙皮权重（或有硬分件的话做刚体父子）。这是下一阶段，不是本次范围。
-3. 注意真机左右不对称：不要按 `SKELETON` 做左右镜像绑定。
+1. **Verify the 18 hollow spheres first:** knee/ankle seams are visible on mesh, but waist/hips are hidden by clothing; use hardware disassembly
+   or side-view photos to confirm. After confirmation, set `status` to `confirmed` and correct coordinates.
+2. **Build a rig next:** these 27 positions are only Empties. Driving the actual model requires Armature +
+   skinning weights (or rigid parenting for hard components). That is the next phase, not part of this revision.
+3. Respect the measured left/right asymmetry: do not mirror the binding based on `SKELETON`.
