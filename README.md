@@ -17,7 +17,7 @@ The bounded least-squares retargeter fits projected limb directions with officia
 
 The reference is pinned to [SOPHY-AGI/FR-R1 @ 396383b](https://github.com/SOPHY-AGI/FR-R1/tree/396383ba58f9a6c4532922c023bce26d6a616b64). See [reference/fr-r1](reference/fr-r1/README.md). The active code loads the manufacturer JSON directly. Joint order is left leg (6), right leg (6), torso (3), left arm (5), right arm (5), head (2). Pose packets contain all 27 canonical joint names, in radians, and the exact source revision. No electrical ID or tick assumption is used.
 
-Physical control is intentionally unavailable pending the manufacturer's SDK and verified FR-R1 hardware calibration. The former prototype-oriented implementation is preserved on the [archive/legacy-figurobot](../../tree/archive/legacy-figurobot) branch for historical reference, not as a supported target.
+Physical control is intentionally unavailable pending the manufacturer's SDK and verified FR-R1 hardware calibration. The former prototype-oriented implementation is preserved on the [archive/legacy-figurobot](https://github.com/SOPHY-AGI/FR-R1-MIMIC/tree/archive/legacy-figurobot) branch for historical reference, not as a supported target.
 
 ## Actual mesh preview (optional)
 
