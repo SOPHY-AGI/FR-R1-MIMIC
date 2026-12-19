@@ -1,9 +1,9 @@
-"""阶段 1 辅助：分析手臂几何，找出肩/肘/腕附近的截面收窄与球关节。
+"""Stage 1 helper: analyze arm geometry to locate narrowed cross-sections and ball joints near shoulder/elbow/wrist.
 
-用法：
+Usage:
     blender -b model/initial.blend --python scripts/analyze_arms.py
 
-只读，不保存。
+Read-only; does not save.
 """
 import bpy
 import numpy as np
@@ -25,7 +25,7 @@ print("bbox x[%.4f,%.4f] y[%.4f,%.4f] z[%.4f,%.4f]" % (
     pts[:, 2].min(), pts[:, 2].max()))
 
 def outer_cluster(p, side, bin_w=0.02, min_frac=0.08):
-    """返回一侧最外侧的连续 x 簇（跳过躯干）。side=+1 右侧 / -1 左侧。"""
+    """Return the outermost contiguous X cluster on one side (skip torso). side=+1 right / -1 left."""
     x = p[:, 0] * side
     x = x[x > 0]
     if len(x) < 30:
@@ -46,7 +46,7 @@ def outer_cluster(p, side, bin_w=0.02, min_frac=0.08):
         runs.append((start, len(hist) - 1))
     if not runs:
         return None
-    a, b = runs[-1]  # 最外侧
+    a, b = runs[-1]  # Outermost
     return edges[a], edges[b + 1]
 
 print("=== z slices: outermost x-cluster per side ===")

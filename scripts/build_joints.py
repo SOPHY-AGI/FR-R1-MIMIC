@@ -1,8 +1,8 @@
-"""阶段 1：按 model/joints_placed.json 在模型里放关节 Empty，另存 model/robot_joints.blend。
+"""Stage 1: place joint Empties in the model according to model/joints_placed.json; save as model/robot_joints.blend.
 
-用法：
+Usage:
     blender -b model/initial.blend --python scripts/build_joints.py
-不修改 model/initial.blend。
+Does not modify model/initial.blend.
 """
 import bpy
 import json
@@ -16,13 +16,13 @@ OUT = os.path.join(ROOT, "model", "robot_joints.blend")
 with open(SRC, encoding="utf-8") as f:
     data = json.load(f)
 
-# 关节 Empty 单独放一个集合，方便在 Blender 里选中/隐藏
+# Place joint Empties in a separate collection for easy selection/hiding in Blender
 coll = bpy.data.collections.get("JOINTS")
 if coll is None:
     coll = bpy.data.collections.new("JOINTS")
     bpy.context.scene.collection.children.link(coll)
 
-# 清掉旧的同名 Empty（脚本可重复运行）
+# Clear existing Empties of the same names (the script is repeatable)
 for j in data["joints"]:
     old = bpy.data.objects.get(j["name"])
     if old is not None:
@@ -37,6 +37,6 @@ for j in data["joints"]:
     coll.objects.link(e)
     print("EMPTY %-24s servo=%-4s pos=%s" % (j["name"], j["servo_id"], j["pos"]))
 
-bpy.context.preferences.filepaths.save_version = 0   # 不生成 .blend1 备份
+bpy.context.preferences.filepaths.save_version = 0   # Do not create .blend1 backups
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
 print("saved:", OUT)

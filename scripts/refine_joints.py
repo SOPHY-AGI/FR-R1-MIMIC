@@ -1,8 +1,8 @@
-"""阶段 1：用局部点云均值漂移细化候选关节位置（球关节球心）。
+"""Stage 1: refine candidate joint positions (ball-joint centers) using local point-cloud mean shift.
 
-用法：
+Usage:
     blender -b model/initial.blend --python scripts/refine_joints.py
-只读；打印候选收敛过程和局部球拟合结果。
+Read-only; prints candidate convergence and local sphere-fitting results.
 """
 import bpy
 import numpy as np
@@ -46,7 +46,7 @@ for name, p0 in CAND.items():
             print("   iter%02d n=%6d -> %s  move=%.4f" % (it, len(q), np.round(p, 4), move))
         if move < 1e-4:
             break
-    # 邻居半径扫描：看质心随半径是否稳定
+    # Scan neighbor radii to assess whether the centroid remains stable
     for r in (0.08, 0.10, 0.12, 0.15, 0.20):
         q = local_pts(p, r)
         if len(q) < 20:

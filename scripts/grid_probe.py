@@ -1,8 +1,8 @@
-"""阶段 1：渲染带坐标网格的手臂特写，便于读出肩/肘/腕球心位置。
+"""Stage 1: render arm close-ups with a coordinate grid to read shoulder/elbow/wrist ball center positions.
 
-用法：
+Usage:
     blender -b model/initial.blend --python scripts/grid_probe.py -- out/align
-只读，不保存 .blend。
+Read-only; does not save the .blend file.
 """
 import bpy
 import math
@@ -37,7 +37,7 @@ def add_rod(p1, p2, r, mat):
     ob.data.materials.append(mat)
     return ob
 
-# 前视网格：y = -2.0 平面（模型面朝 -Y，网格在模型前方）
+# Front-view grid: y = -2.0 plane (model faces -Y; grid is in front)
 YF = -2.0
 for i in range(-12, 13):           # x = -1.2 .. 1.2 step 0.1
     x = i * 0.1
@@ -48,7 +48,7 @@ for j in range(16, 43):            # z = 1.6 .. 4.2 step 0.1
     mat = MAT_AXIS if j == 30 else (MAT_MAJOR if j % 5 == 0 else MAT_GRID)
     add_rod((-1.2, YF, z), (1.2, YF, z), 0.004 if mat is MAT_GRID else 0.007, mat)
 
-# 侧视网格：x = +2.0 平面（相机在 +X 侧）
+# Side-view grid: x = +2.0 plane (camera is on the +X side)
 XS = 2.0
 for i in range(-12, 13):           # y = -1.2 .. 1.2
     y = i * 0.1

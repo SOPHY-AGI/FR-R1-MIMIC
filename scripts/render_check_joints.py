@@ -1,8 +1,8 @@
-"""阶段 1：从 model/robot_joints.blend 读关节 Empty，渲染带网格/红球的校验图。
+"""Stage 1: read joint Empties from model/robot_joints.blend and render validation images with grids/red spheres.
 
-用法：
+Usage:
     blender -b model/robot_joints.blend --python scripts/render_check_joints.py -- out/align
-只读，不保存。
+Read-only; does not save.
 """
 import bpy
 import math
@@ -79,7 +79,7 @@ for o in empties:
     cu.align_x = 'CENTER'
     t = bpy.data.objects.new("label_" + o.name, cu)
     t.location = (o.location[0], o.location[1] - 0.08, o.location[2] + 0.085)
-    t.rotation_euler = (math.radians(90), 0, 0)   # 面向 -Y 相机
+    t.rotation_euler = (math.radians(90), 0, 0)   # Face the -Y camera
     cu.materials.append(mat_text)
     sc.collection.objects.link(t)
 

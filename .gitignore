@@ -1,7 +1,7 @@
-# RTMPose 模型（约 21MB，不提交；README 有下载/放置说明）
+# RTMPose model (~21 MB, not committed; see README for download and placement)
 models/
 
-# 本地输出/个人数据：摄像头照片、侧视 pose 流、CSV、标定快照
+# Local output/personal data: camera photos, side-view pose stream, CSV, calibration snapshots
 data/*
 !data/.gitkeep
 
@@ -9,17 +9,17 @@ data/*
 __pycache__/
 *.pyc
 
-# 本地私有设置（不对外）
+# Local private settings (not shared)
 .claude/
 CLAUDE.md
 
-# 日志
+# Logs
 *.log
 
-# Blender 自动备份
+# Blender automatic backups
 *.blend1
 
-# 大体积产物 / 中间模型 / 临时输出（不提交）
+# Large artifacts / intermediate models / temporary output (not committed)
 out/
 v2pages/
 *.blend

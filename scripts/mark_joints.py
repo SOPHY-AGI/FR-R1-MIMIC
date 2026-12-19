@@ -1,8 +1,8 @@
-"""阶段 1：把候选关节位置渲染成红球（X 光半透明网格），目视校验。
+"""Stage 1: render candidate joint positions as red spheres (X-ray translucent mesh) for visual validation.
 
-用法：
+Usage:
     blender -b model/initial.blend --python scripts/mark_joints.py -- out/align
-只读，不保存。
+Read-only; does not save.
 """
 import bpy
 import os
@@ -92,7 +92,7 @@ def render(name, loc, target, ortho_scale):
     print("rendered", sc.render.filepath)
 
 render("xray_front_arms", (0, -6, 2.9), (0, 0, 2.9), 2.6)
-# 肩部特写（front 与两侧 side）
+# Shoulder close-ups (front and both side views)
 render("close_ls_front", (-0.45, -6, 3.50), (-0.45, 0, 3.50), 0.9)
 render("close_rs_front", (0.45, -6, 3.50), (0.45, 0, 3.50), 0.9)
 render("close_ls_side", (-6, -0.10, 3.50), (-0.45, -0.10, 3.50), 0.9)
