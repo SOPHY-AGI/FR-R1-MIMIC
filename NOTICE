@@ -1,0 +1,17 @@
+FR-R1-MIMIC
+
+Manufacturer reference: Figurobot/figurobot_description, via SOPHY-AGI/FR-R1 at commit 396383ba58f9a6c4532922c023bce26d6a616b64.
+https://github.com/SOPHY-AGI/FR-R1/tree/396383ba58f9a6c4532922c023bce26d6a616b64
+
+The manufacturer model is distributed under Apache-2.0. The files under reference/fr-r1 contain derived numerical model data and project research; they are not manufacturer-issued firmware or an SDK. Manufacturer attribution and applicable license terms are retained. No manufacturer endorsement or blanket patent permission is implied.
+
+The Apache-2.0 grant for original SOPHY-AGI contributions extends only to rights the contributors have authority to license. It does not relicense third-party material, confer permission to distribute an otherwise unauthorized derivative, or supersede third-party notices. Historical commits and archive branches retain their original licensing status.
+
+Upstream community project: lijunrui29/figurobot-mimic
+https://github.com/lijunrui29/figurobot-mimic
+
+No express repository-wide license was located in that upstream project at the time of this audit (2026-12-19). Its bridge documentation attributes some bridge code to figurobot-console and describes that source as MIT; this is not a license grant for the rest of MIMIC.
+
+The inherited source, including capture.py and pose_estimation.py retained on refactor/fr-r1-canonical, and translations or adaptations of inherited files are NOT represented as Apache-licensed by this project. Redistribution and derivative-work permission for that material remain unresolved. Do not release or merge a distribution containing those components until the relevant rights holders clarify permission or the components have been independently replaced and the resulting distribution reviewed.
+
+On refactor/fr-r1-canonical, the independently authored project contributions to fr_r1.py, fr_r1_viewer.py, main_mimic_demo.py and tests/ are intended to be Apache-2.0 to the extent the contributors control those rights. This does not authorize distribution of inherited material.
