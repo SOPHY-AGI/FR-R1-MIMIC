@@ -208,3 +208,7 @@ Human neutral (`human_neutral`) is captured by pressing `n` at runtime, not in t
 - Elbow angle bounds are `min_deg` / `max_deg` in `mimic_config.json`; currently left 140°, right -180°,
   based on global tick limits. Confirm mechanical limits on site and tighten as needed.
 - `models/` and `data/` are not committed. `data/` may contain recorded images and is gitignored by default.
+
+## Official FR-R1 integration reference
+
+See [FR-R1 manufacturer reference](reference/fr-r1/README.md) for the version-pinned 27-joint model specification and separate legacy bus evidence. These are offline reference data only; the existing control paths, calibration and identifiers remain unchanged pending SDK and hardware-revision verification.

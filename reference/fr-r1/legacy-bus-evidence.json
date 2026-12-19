@@ -1,0 +1,293 @@
+{
+  "schema_version": "fr-r1-legacy-bus-evidence-1",
+  "status": "reference_only_not_authorized_for_control",
+  "manufacturer_reference_commit": "396383ba58f9a6c4532922c023bce26d6a616b64",
+  "hardware_model_revision": null,
+  "reported_installed_ids": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "reported_unpopulated_ids": [
+    5,
+    10,
+    18,
+    31,
+    32
+  ],
+  "manufacturer_verified_mapping": false,
+  "source": {
+    "console_bridge": "https://github.com/SOPHY-AGI/FR-R1-CONSOLE/blob/059a57bf541ce78973b2271364344f86f25984e1/robot_bridge.py",
+    "mimic_bridge": "https://github.com/SOPHY-AGI/FR-R1-MIMIC/blob/dadb263adbe3b3b2e5b61648c5c40fdd397f9097/bridge/robot_bridge.py",
+    "mimic_mapping": "https://github.com/SOPHY-AGI/FR-R1-MIMIC/blob/dadb263adbe3b3b2e5b61648c5c40fdd397f9097/model_mapping.json"
+  },
+  "channels": [
+    {
+      "bus_id": 1,
+      "proposed_canonical_joint": null,
+      "evidence_status": "suspected_stall_do_not_drive",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 2,
+      "proposed_canonical_joint": "l_upper_arm_yaw_joint",
+      "evidence_status": "tentative_inferred_from_observed_internal_rotation",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 3,
+      "proposed_canonical_joint": "l_elbow_pitch_joint",
+      "evidence_status": "community_verified_on_legacy_robot",
+      "legacy_neutral_tick": 1981,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 4,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 6,
+      "proposed_canonical_joint": "r_shoulder_roll_joint",
+      "evidence_status": "community_verified_on_legacy_robot",
+      "legacy_neutral_tick": 2138,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 7,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 8,
+      "proposed_canonical_joint": "r_elbow_pitch_joint",
+      "evidence_status": "community_verified_on_legacy_robot",
+      "legacy_neutral_tick": 2133,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 9,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 11,
+      "proposed_canonical_joint": "head_pitch_joint",
+      "evidence_status": "community_candidate",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 12,
+      "proposed_canonical_joint": "head_yaw_joint",
+      "evidence_status": "community_candidate",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 13,
+      "proposed_canonical_joint": "l_shoulder_pitch_joint",
+      "evidence_status": "community_verified_on_legacy_robot",
+      "legacy_neutral_tick": 1178,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 14,
+      "proposed_canonical_joint": "r_shoulder_pitch_joint",
+      "evidence_status": "community_candidate",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 15,
+      "proposed_canonical_joint": "chest_pitch_joint",
+      "evidence_status": "candidate_semantic_equivalence",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 16,
+      "proposed_canonical_joint": "waist_yaw_joint",
+      "evidence_status": "community_candidate",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 17,
+      "proposed_canonical_joint": "chest_roll_joint",
+      "evidence_status": "candidate_semantic_equivalence",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 19,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 20,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 21,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 22,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 23,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 24,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 25,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 26,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 27,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 28,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 29,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    },
+    {
+      "bus_id": 30,
+      "proposed_canonical_joint": null,
+      "evidence_status": "unresolved",
+      "legacy_neutral_tick": null,
+      "manufacturer_zero_tick": null,
+      "manufacturer_tick_sign": null,
+      "authorized_for_new_integration": false
+    }
+  ]
+}
