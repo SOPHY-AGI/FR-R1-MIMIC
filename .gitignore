@@ -1,33 +1,6 @@
-# RTMPose model (~21 MB, not committed; see README for download and placement)
-models/
-
-# Local output/personal data: camera photos, side-view pose stream, CSV, calibration snapshots
-data/*
-!data/.gitkeep
-
-# Python
 __pycache__/
 *.pyc
-
-# Local private settings (not shared)
-.claude/
-CLAUDE.md
-
-# Logs
-*.log
-
-# Blender automatic backups
-*.blend1
-
-# Large artifacts / intermediate models / temporary output (not committed)
-out/
-v2pages/
-*.blend
-*.onnx
-model/web/*.glb
-tmp/
-logs/
-data/side_stream/
-data/diag_capture.jsonl
-data/head_debug/
-data/model_pose_*.json
+.venv/
+models/
+data/*
+!data/.gitkeep
