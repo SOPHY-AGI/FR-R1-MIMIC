@@ -1,24 +1,24 @@
-# 摄像头人体动作 → 3D 模型
+# Camera-Based Human Motion → 3D Model
 
-日期：2026-11-26  
-链路：`mimic_model_stream.py`（摄像头 + RTMPose + human_adapter）→
+Date: 2026-11-26
+Pipeline: `mimic_model_stream.py` (camera + RTMPose + human_adapter) →
 `data/model_pose.json` → Blender `LIVE_MIMIC`（file source）→ `robot_console_rig_live.blend`
 
-## 数据流
+## Data Flow
 
 ```
 CameraCapture(frame)
   → pose_estimation.detect_pose  (RTMPose-s, COCO17)
-  → pose_schema.human_adapter    (27 DOF 规范，heuristic_2d)
+  → pose_schema.human_adapter    (27-DOF schema, heuristic_2d)
   → model_mimic_map.json         (source/sign/scale/limit)
   → data/model_pose.json         (absolute angle = 180 + rel)
   → live_bridge_core SOURCE=file → console_pose_math.parse_pose/apply_pose
-  → CONSOLE_RIG（joints_3d.json 的 sign 再乘一次）
+  → CONSOLE_RIG (multiply by sign from joints_3d.json again)
 ```
 
-## 怎么跑
+## Running
 
-### 1. 确认摄像头编号
+### 1. Confirm Camera Index
 
 ```bat
 cd "<repo-root>"
@@ -26,133 +26,133 @@ cd "<repo-root>"
   mimic_model_stream.py --list-cameras
 ```
 
-当前这台机器只探测到 **0 号** 能打开（内置/占位，640×480），1/2 号 USB 摄像头
-没有出现。**把正对人物的 USB 摄像头插上**，再跑一次 `--list-cameras`，
-用能出真实画面的编号（之前双摄方案里正面是 1 号 / DSHOW+MJPG）。
+On the test machine only **camera 0** opened (built-in/placeholder, 640×480); USB cameras 1/2
+were not detected. **Connect the USB camera facing the subject**, run `--list-cameras` again,
+and use the index that produces real imagery (previous dual-camera setup used front camera 1 / DSHOW+MJPG).
 
-### 2. 启动摄像头流
+### 2. Start the Camera Stream
 
 ```bat
 cd "<repo-root>"
 "<path-to-venv>\Scripts\python.exe" ^
-  mimic_model_stream.py --camera <编号> --out data/model_pose.json --show
+  mimic_model_stream.py --camera <camera_index> --out data/model_pose.json --show
 ```
 
-- `--show` 打开预览窗；不想要就删掉
-- `--mirror`：如果左右反了（摄像头自镜像），加这个
-- `--duration 10`：只跑 10 秒测试
-- 正常日志：`pose=Y fps=... headY=... shL=...`
-- 丢失人体超过 `--hold 0.8s`，文件写全中立，模型回正
+- `--show` opens the preview window; omit it if not needed.
+- `--mirror`: add if left/right are reversed (camera mirrors itself).
+- `--duration 10`: run a ten-second test.
+- Normal log: `pose=Y fps=... headY=... shL=...`.
+- If the subject is lost for more than the `--hold 0.8s` interval, the file contains neutral values and the model returns to neutral.
 
-### 3. Blender 切到摄像头模式
+### 3. Switch Blender to Camera Mode
 
-**摄像头实时预览请打开减面版 `model/robot_console_rig_live.blend`**，Text Editor 选
-**`LIVE_MIMIC`** → Run Script。（历史原版高模 `.blend` 已清理，当前统一使用该减面版。）
+**For live camera preview, open the reduced-polygon `model/robot_console_rig_live.blend`**, select
+**`LIVE_MIMIC`** in Text Editor → Run Script. (Historical high-poly .blend was removed; this reduced version is the standard.)
 
-- 它会把正在跑的 `LIVE_CONSOLE`（控制台/HTTP）停掉，切到 file source
-- 状态文本 `LIVE_CONSOLE_STATUS` 显示 `mode: file`、`joints: 27`
-- 再 Run 一次 `LIVE_MIMIC` = 停止；Run `LIVE_CONSOLE` = 切回控制台模式
+- Stops any running `LIVE_CONSOLE` (console/HTTP) and switches to file source.
+- Status text `LIVE_CONSOLE_STATUS` shows `mode: file` and `joints: 27`.
+- Run `LIVE_MIMIC` again to stop; run `LIVE_CONSOLE` to switch back to console mode.
 
-> `robot_console_rig_live.blend` 是把 66.7 万顶点的蒙皮网格在 Armature 之前
-> Decimate 到 10%（11.2 万顶点）后保存的副本。1200×1200 渲染对比肉眼无差别，
-> 但本机 GUI 实测刷新率从 ~3Hz 提到 ~12Hz（后台窗口，实际前台更高）。
-> 历史重新生成说明（源版高模 `.blend` 已清理，仅作记录）：
+> `robot_console_rig_live.blend` is a saved copy of the 667,000-vertex skinned mesh, reduced
+> to 10% before the Armature modifier (112,000 vertices). At 1200×1200 the rendered comparison appeared visually indistinguishable,
+> while GUI refresh improved from ~3 Hz to ~12 Hz on the test machine (background window; foreground is faster).
+> Historical regeneration instructions (the original high-poly .blend was removed; reference only):
 >
 > ```bat
 > blender -b <history-rig.blend> --python scripts/build_live_preview.py -- ^
 >   --ratio 0.1 --out model/robot_console_rig_live.blend --apply
 > ```
 >
-> 当前仓库只保留 `model/robot_console_rig_live.blend`（已内嵌 `LIVE_MIMIC` /
-> `LIVE_CONSOLE`）；其他旧版 rig `.blend` 不再提供。
+> The documentation identifies `model/robot_console_rig_live.blend` (embedded `LIVE_MIMIC` /
+> `LIVE_CONSOLE`) as the retained model; older rig .blend files are no longer supplied.
 
-## 流畅性（2026-11-30）
+## Smoothness (2026-11-30)
 
-本机（i5-10210U / Intel UHD）实测：
+Measurements on the test machine (i5-10210U / Intel UHD):
 
-| 环节 | 实测 | 结论 |
+| Stage | Measurement | Conclusion |
 |---|---|---|
-| 摄像头读帧 | ~10ms/帧（30fps） | 不是瓶颈 |
-| RTMPose-s 推理 | ~85ms/帧 ≈ 11.7fps | **硬上限**，姿势输入只有 ~11Hz |
-| 原版 66.7 万顶点模型驱动 | GUI 重绘 ~3Hz（后台窗口） | 主要卡顿来源 |
-| 10% 减面版 | ~12Hz（后台窗口），0.05 减面没有更快 | 减面 10% 性价比最高 |
-| 定时器空场景上限 | ~19Hz（后台窗口） | 环境/窗口节流，前台会更高 |
+| Camera frame capture | ~10 ms/frame (30 fps) | Not the bottleneck |
+| RTMPose-s inference | ~85 ms/frame ≈ 11.7 fps | **Hard ceiling**, pose input ~11 Hz |
+| Original 667,000-vertex model | GUI redraw ~3 Hz (background window) | Main source of stutter |
+| 10% reduced model | ~12 Hz (background); 0.05 reduction no faster | 10% offers best tradeoff |
+| Empty scene timer ceiling | ~19 Hz (background window) | Environment/window throttling; foreground faster |
 
-对应改动：
+Corresponding changes:
 
-- `scripts/live_bridge_core.py`：file 模式用 **One Euro** 在 `FILE_TIMER_HZ=60`
-  上连续插值（慢时压抖、快时跟手），并取消 file 模式的死区/大腿冻结；
-  启动时把 Workbench 抗锯齿从 8x 降到 FXAA。
-- `mimic_model_stream.py`：摄像头读帧移到后台线程，主循环只取**最新一帧**，
-  避免推理 85ms 期间 DSHOW 缓冲越积越多、延迟涨到几百毫秒。
-- 参数在文件顶部：`OE_MIN_CUTOFF / OE_BETA / OE_LEG_*`。还嫌抖就降 `OE_BETA`
-  或 `OE_MIN_CUTOFF`；嫌跟手慢就反过来。腿抖可单独调 `OE_LEG_BETA`。
+- `scripts/live_bridge_core.py`: file mode uses **One Euro** continuous interpolation at `FILE_TIMER_HZ=60`
+  (suppress jitter at low speeds, respond quickly at high speeds); removes file-mode deadband/thigh freeze.
+  On startup, reduces Workbench antialiasing from 8x to FXAA.
+- `mimic_model_stream.py`: camera frame reads moved to a background thread; main loop takes only the **latest frame**,
+  avoiding DSHOW buffer buildup during 85 ms inference and delays of hundreds of milliseconds.
+- Parameters are at the top of the file: `OE_MIN_CUTOFF / OE_BETA / OE_LEG_*`. Reduce `OE_BETA`
+  or `OE_MIN_CUTOFF` for less jitter; increase them if responsiveness is too low. Tune `OE_LEG_BETA` separately for leg jitter.
 
-**做不到的部分**：CPU 上 RTMPose-s 就是 ~11fps，插值只能把“10Hz 台阶”变成连续
-运动，不能凭空补出真人 30fps 的细节。要再快只能换更小模型 / 独显 / ONNX 量化。
+**Remaining limitation:** RTMPose-s on CPU runs at ~11 fps. Interpolation makes 10 Hz steps continuous,
+but cannot invent real 30 fps motion detail. Higher speed requires a smaller model, discrete GPU or ONNX quantization.
 
-> 保持 3D 视图为 **Solid（实体）** 着色。Material Preview / Rendered 会让核显
-> 重新掉到个位数帧率，前面这些优化都白做。
+> Keep the 3D viewport in **Solid** shading. Material Preview / Rendered drops integrated GPU performance
+> to single-digit frame rates, negating the optimizations above.
 
-## 没有摄像头也能先看链路
+## Test the Pipeline Without a Camera
 
 ```bat
 python scripts/mock_pose_stream.py --out data/model_pose.json
 ```
 
-然后在 Blender 里 Run `LIVE_MIMIC`；模型会按正弦动作摆臂/屈肘/屈膝/转腰。
-`Ctrl+C` 停止 mock，文件写中立，模型回正。
+Then run `LIVE_MIMIC` in Blender; the model swings its arms, bends elbows/knees and rotates its waist sinusoidally.
+`Ctrl+C` stops the mock, writes neutral values and returns the model to neutral.
 
-## 当前映射（正面单摄像头）
+## Current Mapping (Single Front Camera)
 
-配置：`model/model_mimic_map.json`。
+Configuration: `model/model_mimic_map.json`.
 
-| 模型关节 | 人体来源 | 说明 |
+| Model joint | Human source | Description |
 |---|---|---|
-| 1 头Y | head_yaw | 鼻相对耳中点，带符号 |
-| 2 颈P | neck_pitch | 鼻→颈相对竖直 |
-| 4/9 肩R | shoulder_left/right_pitch | 正面手臂相对竖直的侧向角 → 外展 |
-| 6/11 肘P | elbow_left/right_pitch | 肘折角（伸直=0） |
-| 12 腰Y | waist_yaw | 肩中点相对髋中点的水平偏移 |
-| 14/17 腰R/胸R | waist_pitch_signed | 正面躯干侧倾，dx 补符号 |
-| 21/22 髋R | hip_left/right_pitch | 正面大腿相对竖直 → 外展 |
-| 23/24 膝P | knee_left/right_pitch | 膝折角（伸直=0） |
-| 25/26 踝P | ankle_left/right_pitch | 小腿相对竖直（近似） |
+| 1 Head yaw | head_yaw | Signed nose offset relative to ear midpoint |
+| 2 Neck pitch | neck_pitch | Nose-to-neck vector relative to vertical |
+| 4/9 Shoulder roll | shoulder_left/right_pitch | Frontal arm angle relative to vertical → abduction |
+| 6/11 Elbow pitch | elbow_left/right_pitch | Elbow flexion angle (straight=0) |
+| 12 Waist yaw | waist_yaw | Horizontal shoulder midpoint offset relative to hip midpoint |
+| 14/17 Waist/chest roll | waist_pitch_signed | Frontal torso tilt, sign from dx |
+| 21/22 Hip roll | hip_left/right_pitch | Frontal thigh angle relative to vertical → abduction |
+| 23/24 Knee pitch | knee_left/right_pitch | Knee flexion angle (straight=0) |
+| 25/26 Ankle pitch | ankle_left/right_pitch | Lower leg relative to vertical (approximate) |
 
-暂不驱动（正面 2D 看不出前后/腕/髋 yaw）：
-3/7 肩P、8/13 腕、15/16 腰/胸P、19/20 髋P、27/28 踝R、29/30 髋Y。
+Not currently driven (front 2D cannot distinguish depth/wrist/hip yaw):
+3/7 shoulder pitch, 8/13 wrist, 15/16 waist/chest pitch, 19/20 hip pitch, 27/28 ankle roll, 29/30 hip yaw.
 
-**已知限制**：
+**Known limitations:**
 
-- 正面单目只能可靠看出**画面平面内**的动作；向前/向后抬手臂、屈膝的矢状面动作
-  需要侧视。下一步可以加 `mimic_side.py` 的侧视流，驱动 3/7 肩P、19/20 髋P 等。
-- 映射是 heuristic，幅度/方向不保证解剖精确；用 `model_mimic_map.json` 的
-  `sign` / `scale` / `min_deg` / `max_deg` 调；模型右半边还会乘
-  `joints_3d.json` 的 sign（9/22/28/30 = -1）。
-- 模型本身的 kitbash 接缝/裙摆问题见 `RIG_AUDIT.md`。
+- Single front camera reliably captures only **in-image-plane** motion; sagittal-plane movements such as raising an arm forward/backward or bending a knee
+  require the side view. Future work can integrate `mimic_side.py` to drive 3/7 shoulder pitch, 19/20 hip pitch, etc.
+- Mapping is heuristic; amplitude/direction are not guaranteed anatomically accurate. Tune
+  `sign` / `scale` / `min_deg` / `max_deg` in `model_mimic_map.json`; the model's right half also multiplies
+  by sign from `joints_3d.json` (9/22/28/30 = -1).
+- See `RIG_AUDIT.md` for kitbash seams/skirt issues.
 
-## 已验证 / 待验证
+## Verified / Pending Verification
 
-- ✅ `human_adapter → model_mimic_map → pose JSON` 合成 T-pose 测试：
-  `out/camera_synth/front.png`（双臂水平外展、左右镜像）
-- ✅ `data/model_pose.json → LIVE_MIMIC(file)` 文件源测试：
-  `out/live_file_test/front.png`（27 关节、mode=file、无错误）
-- ⏳ 真实摄像头：当前只探测到 0 号，且 8 秒内没有检测到人体（很可能是内置占位画面）；
-  USB 正面摄像头没接。插上后用 `--list-cameras` 找编号再跑。
+- ✅ `human_adapter → model_mimic_map → pose JSON` synthetic T-pose test:
+  `out/camera_synth/front.png` (both arms horizontal, mirrored).
+- ✅ `data/model_pose.json → LIVE_MIMIC(file)` file-source test:
+  `out/live_file_test/front.png` (27 joints, mode=file, no errors).
+- ⏳ Real camera: only camera 0 detected and no human detected within eight seconds (probably a built-in placeholder);
+  front USB camera was not connected. Connect it and find the index using `--list-cameras` before running.
 
-## 文件
+## Files
 
-| 文件 | 说明 |
+| File | Description |
 |---|---|
-| `mimic_model_stream.py` | 摄像头 → pose JSON 主脚本（venv 运行） |
-| `model/model_mimic_map.json` | 人体 source → 模型关节的 sign/scale/limit |
-| `model/joints_3d.json` | 模型侧 axis/sign |
-| `scripts/mock_pose_stream.py` | 无摄像头正弦测试流 |
-| `scripts/live_mimic_pose.py` | Blender file source 启动器 |
-| `scripts/live_bridge_core.py` | file/http 两种 source 的 live 核心（含 One Euro） |
-| `scripts/build_live_preview.py` | 生成减面实时预览 .blend |
-| `model/robot_console_rig_live.blend` | 10% 减面的实时预览模型 |
-| `data/model_pose.json` | 摄像头流输出（gitignore） |
-| `out/camera_synth/front.png` | 合成 T-pose 映射渲染 |
-| `out/live_file_test/front.png` | file source 渲染 |
-| `out/quality_orig` / `out/quality_live` | 原版 vs 减面版渲染对比 |
+| `mimic_model_stream.py` | Camera → pose JSON main script (run in venv) |
+| `model/model_mimic_map.json` | Human source → model joint sign/scale/limit |
+| `model/joints_3d.json` | Model axis/sign |
+| `scripts/mock_pose_stream.py` | Camera-free sinusoidal test stream |
+| `scripts/live_mimic_pose.py` | Blender file-source launcher |
+| `scripts/live_bridge_core.py` | Live core for file/http sources (including One Euro) |
+| `scripts/build_live_preview.py` | Generate reduced-polygon live preview .blend |
+| `model/robot_console_rig_live.blend` | 10% reduced live preview model |
+| `data/model_pose.json` | Camera stream output (gitignored) |
+| `out/camera_synth/front.png` | Synthetic T-pose mapping render |
+| `out/live_file_test/front.png` | File-source render |
+| `out/quality_orig` / `out/quality_live` | Original vs reduced model render comparison |
